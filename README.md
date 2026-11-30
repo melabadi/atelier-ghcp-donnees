@@ -334,6 +334,26 @@ act workflow_dispatch -W .github/workflows/validation.yml -j valider -P ubuntu-2
 
 Dans un worktree Git créé sous Windows, `act` signale « not located inside a git repository » : ces avertissements sont sans effet sur le job.
 
+### Sans Docker : SQL Server for Linux dans WSL
+
+Aucune élévation Windows, aucun Docker, et l'instance Windows existante reste intacte. SQL Server s'installe directement dans la distribution WSL, puis `valider.ps1 -Mode Local` exécute les 7 étapes (Flyway par TCP compris). Exemple pour Fedora; sous Ubuntu, prenez les dépôts `ubuntu/24.04` et `apt`.
+
+```bash
+# Une fois (en plus de PowerShell, ODBC Driver 18 et du venv de la section précédente).
+sudo curl -fsSL https://packages.microsoft.com/config/rhel/9/mssql-server-2022.repo -o /etc/yum.repos.d/mssql-server-2022.repo
+sudo ACCEPT_EULA=Y dnf install -y mssql-server mssql-tools18
+read -rsp 'Mot de passe sa : ' MSSQL_SA_PASSWORD && export MSSQL_SA_PASSWORD
+sudo -E MSSQL_PID=Developer ACCEPT_EULA=Y /opt/mssql/bin/mssql-conf -n setup
+curl -fsSL https://download.red-gate.com/maven/release/com/redgate/flyway/flyway-commandline/13.13.0/flyway-commandline-13.13.0-linux-x64.tar.gz | sudo tar xz -C /opt
+sudo ln -sf /opt/flyway-13.13.0/flyway /usr/local/bin/flyway
+
+# Validation complète, à chaque fois (le mot de passe vient de l'environnement, jamais affiché).
+SQL_SERVEUR=127.0.0.1,1433 SQL_UTILISATEUR=sa SQL_AUTHENTIFICATION=sql SQL_MOT_DE_PASSE="$MSSQL_SA_PASSWORD" \
+  PATH=~/.venvs/atelier-ghcp/bin:/opt/mssql-tools18/bin:/usr/local/bin:/usr/bin pwsh ./scripts/valider.ps1 -Mode Local
+```
+
+WSL relaie `localhost` vers Windows : SSMS, l'extension MSSQL et pytest sous Windows se connectent à `127.0.0.1,1433` (authentification SQL, `sa`). **Limite** : Microsoft ne prend en charge SQL Server for Linux que sur certaines distributions (RHEL, SLES, Ubuntu); Fedora et WSL conviennent à un poste d'atelier, pas à la production.
+
 ### Azure Pipelines (Azure Repos)
 
 1. **Pipelines** > **New pipeline** > **Azure Repos Git** > choisissez le dépôt > **Existing Azure Pipelines YAML file** > `/azure-pipelines.yml`.
