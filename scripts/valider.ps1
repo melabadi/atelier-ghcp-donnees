@@ -533,7 +533,7 @@ function Invoke-ModeLocal {
         $motDePasse = if ($integree) { 'authentification-integree' } else { $env:SQL_MOT_DE_PASSE }
         $code = Invoke-FlywayMigrate -Url $url -Utilisateur $utilisateur -MotDePasse $motDePasse
         if ($code -ne 0) {
-            Add-Resultat $etapeMigrate 'ECHEC' 'flyway migrate a échoué (TCP/IP activé sur l''instance? voir le dépannage du README)'
+            Add-Resultat $etapeMigrate 'ECHEC' 'flyway migrate a échoué (TCP/IP activé sur l''instance? voir docs/guide-technique.md, section Dépannage)'
             Add-Resultat $etapeTests 'IGNORE' "dépend de l'étape 5"
             return
         }
