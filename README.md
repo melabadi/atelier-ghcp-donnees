@@ -1,6 +1,6 @@
 # atelier-ghcp-donnees
 
-Gabarit d'atelier « GitHub Copilot (GHCP) pour l'ingénierie de données » sur un petit projet SQL Server + Flyway fictif. Le matin, une démo; l'après-midi, les participants complètent l'écosystème GHCP du dépôt : **un skill Jira, des instructions pour les fichiers SQL et un agent de revue de code interne**.
+Gabarit d'atelier « GitHub Copilot (GHCP) pour l'ingénierie de données » sur un petit projet SQL Server + Flyway fictif.
 
 > Contenu communautaire non officiel, publié ni par Microsoft ni par GitHub. Toutes les données sont fictives.
 
@@ -41,32 +41,8 @@ Ni Docker, ni WSL, ni Flyway, ni TCP/IP ne sont requis sur le poste.
 
 Avec l'app GitHub Copilot, ouvrez le clone sur **This computer**. Un nouveau worktree ne contient pas `.env` : recréez-le dans le dossier de la session et utilisez une base `brulerie_*` distincte par session.
 
-## Intégration continue
+## Ensuite
 
-Les deux pipelines font la même chose sur `ubuntu-24.04` : Python 3.12, ODBC Driver 18, `pip install -r requirements-dev.txt`, puis `pwsh ./scripts/valider.ps1 -Mode Docker` (lint, personnalisations GHCP, hook, skills, migrations Flyway, tests SQL et Python sur SQL Server dans un conteneur).
-
-| Plateforme | Fichier | Mise en place |
-| --- | --- | --- |
-| GitHub Actions | [`.github/workflows/validation.yml`](.github/workflows/validation.yml) | Automatique sur les PR et les poussées vers `main` et `etape-*` |
-| Azure Pipelines | [`azure-pipelines.yml`](azure-pipelines.yml) | **Pipelines** > **New pipeline** > **Azure Repos Git** > **Existing Azure Pipelines YAML file**, puis **Branch policies** > **Build validation** sur `main` |
-
-Agent Azure auto-hébergé sans Docker : mettez la variable `modeValidation` à `LintSeulement`. Lancez la CI sur `main` et sur chaque `etape-*` avant l'atelier.
-
-## Atelier : compléter l'écosystème GHCP
-
-Déjà en place : instructions du dépôt ([`.github/copilot-instructions.md`](.github/copilot-instructions.md)), skill explicite `/nouvelle-migration`, skill `azure-devops-workitem`, hook de garde-fous (désactivé), gabarits de PR et CI. Les participants complètent les marqueurs `TODO-ATELIER` :
-
-| Étape | À compléter | Vérification | Rattrapage |
-| --- | --- | --- | --- |
-| 1 | Instructions SQL : [`.github/instructions/sql.instructions.md`](.github/instructions/sql.instructions.md) | La même demande (« Écris une vue qui liste les clients sans vente. ») avant et après, dans une nouvelle session | `etape-1` |
-| 2 | Skill Jira : [`.github/skills/jira-ticket/`](.github/skills/jira-ticket/) | `pwsh ./tests/skills/jira-ticket.Tests.ps1` passe de « en attente » à vert; « Lis le billet ATL-1 » | `etape-2` |
-| 3 | Agent de revue interne : [`.github/agents/relecteur-sql.agent.md`](.github/agents/relecteur-sql.agent.md) | « Relis les fichiers modifiés de cette branche. » rend un tableau de constats, sans modifier de fichier | `etape-3` |
-| 4 | Boucle complète avec les trois pièces | Billet [ATL-1 à ATL-6](docs/tickets/) → plan → migration + test → PR → CI verte → commentaire Jira | `etape-4` |
-
-Bloqué plus de 10 minutes? `git switch etape-<n>` et continuez. Pour le skill Jira, copiez `.env.example` en `.env` et remplissez les variables `JIRA_*`; ne collez jamais de jeton dans le clavardage. Sans réseau : `-Simulation`.
-
-## Pour aller plus loin
-
-- [Quand utiliser quoi](docs/quand-utiliser-quoi.md) : grille des briques GHCP.
-- [Guide technique](docs/guide-technique.md) : validation, tests Python, latence et plans, provisionnement, hook, dépannage, réinitialisation.
+- [Atelier](docs/atelier.md) : les pièces GHCP à compléter et les branches de rattrapage.
+- [Guide technique](docs/guide-technique.md) : CI GitHub Actions et Azure Pipelines, validation, tests, hook, dépannage.
 - [Guide d'animation](docs/animation/guide-animateur.md) et [script de démo](docs/animation/script-demo.md).
