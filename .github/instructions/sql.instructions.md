@@ -47,3 +47,11 @@ Chaque fichier SQL commence par un commentaire de quelques lignes : nom du fichi
 - Un fichier `tests/sql/test_<sujet>.sql` par sujet; chaque attente non respectée lève `THROW 50xxx, N'message', 1;`.
 - Les tests qui écrivent des données s'exécutent dans `BEGIN TRANSACTION ... ROLLBACK TRANSACTION`.
 - Les tests sont déterministes : pas de `GETDATE()` dans les attentes, pas de dépendance à l'ordre d'exécution des fichiers.
+
+## Conventions de l'équipe (exemple)
+
+Exemple de conventions propres à une équipe; remplacez-les par les vôtres.
+
+- L'en-tête de chaque fichier SQL indique le billet (`-- Billet    : ATL-n`); demandez la clé si elle est inconnue.
+- Vues `rpt` : pas de `ORDER BY`, pas de `SELECT *`; les montants agrégés sont convertis en `DECIMAL(18, 2)`; les périodes mensuelles s'appellent `annee_mois` (texte `AAAA-MM`).
+- Toute modification d'une procédure `etl` ajoute ou met à jour un test qui l'exécute deux fois de suite (relance après incident).

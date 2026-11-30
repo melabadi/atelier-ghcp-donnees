@@ -6,15 +6,15 @@ Pour une vingtaine de participants, un animateur et deux ou trois coachs.
 
 - **Tables mixtes** : quatre ou cinq personnes par table, en mélangeant profils (ingénierie de données, analyse, plateforme) et niveaux d'aisance avec GitHub Copilot (GHCP). Chacun travaille sur son poste, mais la table s'entraide d'abord.
 - **Un coach pour deux tables**, au plus.
-- **Un écran partagé** reste sur le tableau de l'atelier du [README](../../README.md#atelier-après-midi), avec l'heure de chaque étape.
+- **Un écran partagé** reste sur le tableau de l'atelier du [README](../../README.md#atelier--compléter-lécosystème-ghcp).
 
 ## Rôle des coachs
 
 - Faire verbaliser avant de corriger : « Qu'as-tu demandé? Qu'a répondu GHCP? Qu'attendais-tu? »
 - Aider à reformuler la demande (contexte, fichier visé, résultat attendu), plutôt que de taper à la place du participant.
-- Repérer les blocages d'environnement (Docker, proxy, jeton, harness) et les régler vite avec la section [Dépannage](../../README.md#dépannage).
+- Repérer les blocages d'environnement (Docker, proxy, jeton, harness) et les régler vite avec la section [Dépannage](../guide-technique.md#dépannage).
 - Faire respecter la règle des 10 minutes.
-- Noter les questions récurrentes pour le retour de 15 h 05.
+- Noter les questions récurrentes pour le retour de fin d'atelier.
 - Ne jamais demander un jeton, ni le regarder à l'écran.
 
 ## Règle de rattrapage
@@ -30,10 +30,10 @@ pwsh .\scripts\installer-local.ps1 -Base brulerie_rattrapage_01   # nom neuf pou
 
 | Étape | Branche | Contenu |
 | --- | --- | --- |
-| Fichier d'instructions | `etape-1` | Instructions avec un exemple de conventions d'équipe |
-| Jeton Jira + skill | `etape-2` | Skill `jira-ticket` complet, tests de simulation activés |
-| Boucle complète | `etape-3` | ATL-1 réalisé (migration + test) |
-| Boucle complète | `etape-4` | ATL-2 corrigé, test de non-régression, exemple de description de PR, commentaire Jira simulé |
+| 1. Instructions SQL | `etape-1` | `sql.instructions.md` complet |
+| 2. Skill Jira | `etape-2` | En plus : skill `jira-ticket` complet, tests de simulation activés |
+| 3. Agent de revue | `etape-3` | En plus : agent `relecteur-sql` complet |
+| 4. Boucle complète | `etape-4` | En plus : ATL-1 et ATL-2 réalisés (vue mensuelle, correction idempotente, tests, exemple de description de PR, commentaire Jira simulé) |
 
 Rattraper n'est pas un échec : l'objectif est de vivre toute la boucle.
 
@@ -62,10 +62,10 @@ Pour les tables en avance :
 ## Liste de vérification du jour J
 
 - [ ] Salle : prises, projecteur, Wi-Fi ou réseau filaire, tables mixtes formées.
-- [ ] Poste de démo : [préparation du script de démo](script-demo.md#avant-de-commencer-9-h-15) faite.
+- [ ] Poste de démo : [préparation du script de démo](script-demo.md#avant-de-commencer) faite.
 - [ ] Coachs présentés, répartis par table.
-- [ ] À 13 h 00 : chaque table confirme que les tests SQL et Python de `installer-local.ps1` passent avant l'étape 1.
-- [ ] À 13 h 35 : rappel « ne collez jamais un jeton dans le clavardage ».
-- [ ] À 14 h 05 : chaque table a choisi un billet.
-- [ ] À 15 h 05 : retour par table (ce qui a marché, ce qui a bloqué, ce qu'on adopte dès lundi).
+- [ ] Début d'atelier : chaque table confirme que les tests SQL et Python de `installer-local.ps1` passent avant l'étape 1.
+- [ ] Avant l'étape 2 : rappel « ne collez jamais un jeton dans le clavardage ».
+- [ ] Avant l'étape 4 : chaque table a choisi un billet.
+- [ ] Fin d'atelier : retour par table (ce qui a marché, ce qui a bloqué, ce qu'on adopte dès lundi).
 - [ ] Fin de journée : rappeler de révoquer les jetons et de supprimer les `.env` locaux.
