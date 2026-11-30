@@ -309,6 +309,31 @@ Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS`, bas
 
 `.github/workflows/validation.yml` s'exécute sur chaque PR et chaque poussée sur `main`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Les tests SQL existants sont conservés. Aucun secret externe ni déploiement.
 
+### Rejouer la CI localement sans Docker Desktop (WSL)
+
+Docker Engine dans une distribution WSL 2 suffit. Lancez la validation **depuis WSL** : le démon doit pouvoir monter le dépôt par un chemin Linux (`/mnt/c/...`). Exemple pour Fedora (sous Ubuntu, utilisez `apt` et `packages-microsoft-prod.deb`) :
+
+```bash
+# Une fois : PowerShell, ODBC Driver 18 et dépendances Python épinglées.
+sudo curl -fsSL https://packages.microsoft.com/config/rhel/9/prod.repo -o /etc/yum.repos.d/microsoft-prod.repo
+sudo ACCEPT_EULA=Y dnf install -y powershell msodbcsql18 unixODBC python3-pip
+python3 -m venv ~/.venvs/atelier-ghcp && ~/.venvs/atelier-ghcp/bin/pip install -r requirements-dev.txt
+
+# Validation complète (conteneur SQL Server jetable, image redgate/flyway, pytest).
+PATH=~/.venvs/atelier-ghcp/bin:/usr/local/bin:/usr/bin pwsh ./scripts/valider.ps1 -Mode Docker
+```
+
+Le `PATH` limité évite que WSL utilise les outils Windows (Flyway, Python) au lieu de ceux de Linux, comme sur l'agent CI.
+
+Pour rejouer le workflow GitHub lui-même, installez [act](https://nektosact.com). L'image `catthehacker/ubuntu:act-24.04` ne contient pas `pwsh` : construisez une image dérivée une fois, puis lancez le job.
+
+```bash
+printf 'FROM catthehacker/ubuntu:act-24.04\nRUN curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/p.deb && dpkg -i /tmp/p.deb && apt-get update -qq && apt-get install -y -qq powershell\n' | docker build -t atelier-act:24.04 -
+act workflow_dispatch -W .github/workflows/validation.yml -j valider -P ubuntu-24.04=atelier-act:24.04
+```
+
+Dans un worktree Git créé sous Windows, `act` signale « not located inside a git repository » : ces avertissements sont sans effet sur le job.
+
 ### Azure Pipelines (Azure Repos)
 
 1. **Pipelines** > **New pipeline** > **Azure Repos Git** > choisissez le dépôt > **Existing Azure Pipelines YAML file** > `/azure-pipelines.yml`.
@@ -334,7 +359,7 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 
 | Symptôme | Cause probable | Solution |
 | --- | --- | --- |
-| `Docker absent` ou démon arrêté | Docker non installé, non démarré ou interdit | Démarrez Docker Desktop; sinon `-Mode Local` (SQL Server local) ou `-Mode LintSeulement` |
+| `Docker absent` ou démon arrêté | Docker non installé, non démarré ou interdit | Démarrez Docker Desktop, ou utilisez Docker Engine dans WSL (voir « Rejouer la CI localement »); sinon `-Mode Local` (SQL Server local) ou `-Mode LintSeulement` |
 | Téléchargement d'image très long ou refusé | Proxy ou registre bloqué | Pré-téléchargez la veille (`docker pull mcr.microsoft.com/mssql/server:2022-latest`, `docker pull redgate/flyway:13`); configurez le proxy de Docker Desktop |
 | `pip install` ou appels d'API en délai dépassé | Proxy d'entreprise | Définissez `HTTPS_PROXY` dans la session; utilisez `-Simulation` pour les skills |
 | Erreur 401 du skill `jira-ticket` | Jeton expiré ou mal copié, courriel absent (Cloud), mauvais `JIRA_DEPLOIEMENT` | Recréez le jeton et vérifiez `.env`. Cloud : courriel + jeton d'API; Data Center : PAT |
