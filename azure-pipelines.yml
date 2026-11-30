@@ -4,6 +4,7 @@
 # Aucun artefact publié, aucun déploiement.
 
 trigger:
+  batch: true
   branches:
     include:
       - main
@@ -14,32 +15,35 @@ pr:
     include:
       - "*"
 
-pool:
-  vmImage: ubuntu-24.04
-
 variables:
   # Docker sur les agents hébergés; LintSeulement pour un agent auto-hébergé sans Docker.
   - name: modeValidation
     value: Docker
 
-steps:
-  - checkout: self
+jobs:
+  - job: valider
+    displayName: valider.ps1
+    timeoutInMinutes: 30
+    pool:
+      vmImage: ubuntu-24.04
+    steps:
+      - checkout: self
 
-  - task: UsePythonVersion@0
-    displayName: Installer Python
-    inputs:
-      versionSpec: "3.12"
+      - task: UsePythonVersion@0
+        displayName: Installer Python
+        inputs:
+          versionSpec: "3.12"
 
-  - script: |
-      curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/packages-microsoft-prod.deb
-      sudo dpkg -i /tmp/packages-microsoft-prod.deb
-      sudo apt-get update -qq
-      sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
-    displayName: Installer ODBC Driver 18
-    condition: eq(variables['modeValidation'], 'Docker')
+      - script: |
+          curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/packages-microsoft-prod.deb
+          sudo dpkg -i /tmp/packages-microsoft-prod.deb
+          sudo apt-get update -qq
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+        displayName: Installer ODBC Driver 18
+        condition: eq(variables['modeValidation'], 'Docker')
 
-  - script: pip install -r requirements-dev.txt
-    displayName: Installer les dépendances Python (versions épinglées)
+      - script: pip install -r requirements-dev.txt
+        displayName: Installer les dépendances Python (versions épinglées)
 
-  - pwsh: ./scripts/valider.ps1 -Mode $(modeValidation)
-    displayName: Valider (lint, personnalisations, hook, skills, Flyway, SQL et Python)
+      - pwsh: ./scripts/valider.ps1 -Mode $(modeValidation)
+        displayName: Valider (lint, personnalisations, hook, skills, Flyway, SQL et Python)
