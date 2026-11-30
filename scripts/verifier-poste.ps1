@@ -48,6 +48,10 @@ $dockerDemon = if ($dockerClient) { Get-PremiereLigne 'docker' @('version', '--f
 $flyway = Get-PremiereLigne 'flyway' @('-v')
 if ($flyway) { $flyway = ($flyway -replace '^.*?(Flyway)', '$1') }
 $sqlcmd = Get-PremiereLigne 'sqlcmd' @('-?')
+$pythonCommande = @('python', 'python3') | Where-Object { Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue } | Select-Object -First 1
+$odbc = if ($pythonCommande) {
+    Get-PremiereLigne $pythonCommande @('-c', "import pytest, pyodbc; print(max(d for d in pyodbc.drivers() if d.startswith('ODBC Driver')))")
+}
 
 $verifications = @(
     [pscustomobject]@{ Outil = 'Git'; Version = (Get-PremiereLigne 'git' @('--version')); Requis = $true
@@ -59,6 +63,8 @@ $verifications = @(
         Conseil = 'Installez Python 3 : https://www.python.org/downloads/' }
     [pscustomobject]@{ Outil = 'sqlfluff'; Version = $sqlfluff; Requis = $true
         Conseil = 'pip install -r requirements-dev.txt' }
+    [pscustomobject]@{ Outil = 'pytest + pyodbc + pilote ODBC'; Version = $odbc; Requis = ($Mode -ne 'LintSeulement')
+        Conseil = 'pip install -r requirements-dev.txt, puis Microsoft ODBC Driver 18 for SQL Server (17 accepté)' }
     [pscustomobject]@{ Outil = 'Docker (démon actif)'; Version = $(if ($dockerDemon) { "$dockerClient, démon $dockerDemon" }); Requis = ($Mode -eq 'Docker')
         Conseil = $(if ($dockerClient) { 'Démarrez Docker Desktop (le démon ne répond pas)' } else { 'Installez Docker, ou utilisez -Mode Local ou -Mode LintSeulement' }) }
     [pscustomobject]@{ Outil = 'Flyway (CLI)'; Version = $flyway; Requis = ($Mode -eq 'Local')

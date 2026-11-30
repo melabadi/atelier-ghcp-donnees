@@ -10,6 +10,7 @@
       4. Tests des scripts de skills en -Simulation (tests/skills).
       5. flyway migrate sur une base jetable.
       6. Tests SQL (tests/sql/test_*.sql) avec sqlcmd, en arrêt sur erreur.
+      7. Tests Python (pytest, tests/python) sur la même base jetable.
 
     Modes :
       Docker        (défaut, utilisé en CI) : conteneur SQL Server jetable, supprimé à la fin.
@@ -348,6 +349,34 @@ function Invoke-FlywayMigrate {
     return $null
 }
 
+# Étape 7 : pytest sur la base jetable déjà migrée (connexion passée par variables SQL_*).
+function Invoke-EtapePython {
+    param([string]$Serveur, [string]$Utilisateur, [string]$MotDePasse)
+    $etape = '7. Tests Python (pytest)'
+    Write-Titre $etape
+    $python = @('python', 'python3') | Where-Object { Test-Commande $_ } | Select-Object -First 1
+    if (-not $python) { Add-OutilAbsent $etape 'Python absent'; return }
+    $valeurs = @{
+        SQL_SERVEUR = $Serveur; SQL_BASE = $nomBase; SQL_UTILISATEUR = $Utilisateur; SQL_MOT_DE_PASSE = $MotDePasse
+        SQL_AUTHENTIFICATION = $(if ($Utilisateur) { 'sql' } else { 'windows' }); PYTHONIOENCODING = 'utf-8'
+    }
+    $precedentes = @{}
+    foreach ($nom in $valeurs.Keys) {
+        $precedentes[$nom] = [Environment]::GetEnvironmentVariable($nom)
+        [Environment]::SetEnvironmentVariable($nom, $valeurs[$nom])
+    }
+    Push-Location $racine
+    try {
+        $test = Invoke-Externe $python @('-m', 'pytest', '-q', '--tb=short')
+        if ($test.Code -eq 0) { Add-Resultat $etape 'OK' 'procédure testée sur SQL Server réel' }
+        else { Add-Resultat $etape 'ECHEC' 'pytest en échec (dépendances : pip install -r requirements-dev.txt)' }
+    }
+    finally {
+        Pop-Location
+        foreach ($nom in $valeurs.Keys) { [Environment]::SetEnvironmentVariable($nom, $precedentes[$nom]) }
+    }
+}
+
 function Clear-VariablesSecretes {
     foreach ($nom in @('FLYWAY_URL', 'SQL_MOT_DE_PASSE', 'SQLCMDPASSWORD', 'MSSQL_SA_PASSWORD')) {
         Remove-Item -Path "env:$nom" -ErrorAction SilentlyContinue
@@ -424,6 +453,7 @@ function Invoke-ModeDocker {
         }
         if ($echecs -eq 0) { Add-Resultat $etapeTests 'OK' "$($fichiers.Count) test(s)" }
         else { Add-Resultat $etapeTests 'ECHEC' "$echecs test(s) en échec sur $($fichiers.Count)" }
+        Invoke-EtapePython -Serveur "127.0.0.1,$port" -Utilisateur 'sa' -MotDePasse $motDePasse
     }
     catch {
         if (-not ($resultats | Where-Object { $_.Etape -eq $etapeMigrate })) {
@@ -518,6 +548,8 @@ function Invoke-ModeLocal {
         }
         if ($echecs -eq 0) { Add-Resultat $etapeTests 'OK' "$($fichiers.Count) test(s)" }
         else { Add-Resultat $etapeTests 'ECHEC' "$echecs test(s) en échec sur $($fichiers.Count)" }
+        if ($integree) { Invoke-EtapePython -Serveur $serveur }
+        else { Invoke-EtapePython -Serveur $serveur -Utilisateur $env:SQL_UTILISATEUR -MotDePasse $env:SQL_MOT_DE_PASSE }
     }
     catch {
         Add-Resultat $etapeMigrate 'ECHEC' $_.Exception.Message
@@ -546,6 +578,7 @@ switch ($Mode) {
     'LintSeulement' {
         Add-Resultat '5. flyway migrate' 'IGNORE' 'mode LintSeulement'
         Add-Resultat '6. Tests SQL' 'IGNORE' 'mode LintSeulement'
+        Add-Resultat '7. Tests Python' 'IGNORE' 'mode LintSeulement'
     }
 }
 

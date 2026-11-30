@@ -25,6 +25,7 @@ Bloqué plus de 10 minutes sur une étape : on passe sur la branche de cette ét
 git stash push -u -m "mon travail"   # facultatif : garder ses essais
 git switch etape-<n>
 pwsh ./scripts/valider.ps1 -Mode LintSeulement
+pwsh .\scripts\installer-local.ps1 -Base brulerie_rattrapage_01   # nom neuf pour cette étape
 ```
 
 | Étape | Branche | Contenu |
@@ -52,9 +53,9 @@ Pour les tables en avance :
 - [ ] Billets ATL-1 à ATL-6 importés dans l'espace Jira de formation ([import-jira.csv](../tickets/import-jira.csv)).
 - [ ] Chaque participant a accès à l'espace Jira de formation et sait créer son jeton (ou jetons créés à l'avance selon la politique).
 - [ ] Élément de travail de démo préparé dans Azure DevOps; PAT de l'animateur valide (portée Work Items).
-- [ ] Images Docker pré-téléchargées sur les postes : `mcr.microsoft.com/mssql/server:2022-latest` et `redgate/flyway:13`.
+- [ ] Poste Windows type : `pwsh .\scripts\installer-local.ps1` affiche `[OK] Environnement prêt` sur SQL Express; Docker n'est requis que sur l'agent de CI du parcours standard.
 - [ ] Accès réseau et VPN testés depuis la salle : dépôt interne, Jira, Azure DevOps, registres d'images, PyPI.
-- [ ] `pwsh ./scripts/verifier-poste.ps1` exécuté sur un poste type, sans `[MANQUANT]`.
+- [ ] La CI de la copie interne valide une PR de formation avec Flyway et les tests SQL et Python.
 - [ ] Politiques GHCP vérifiées : Copilot harness, hooks, GitHub Copilot CLI, modèles offerts.
 - [ ] Hook désactivé dans la copie interne (`.github/hooks/garde-fous.json.disabled`).
 
@@ -63,7 +64,7 @@ Pour les tables en avance :
 - [ ] Salle : prises, projecteur, Wi-Fi ou réseau filaire, tables mixtes formées.
 - [ ] Poste de démo : [préparation du script de démo](script-demo.md#avant-de-commencer-9-h-15) faite.
 - [ ] Coachs présentés, répartis par table.
-- [ ] À 13 h 00 : chaque table confirme `valider.ps1` vert avant l'étape 1.
+- [ ] À 13 h 00 : chaque table confirme que les tests SQL et Python de `installer-local.ps1` passent avant l'étape 1.
 - [ ] À 13 h 35 : rappel « ne collez jamais un jeton dans le clavardage ».
 - [ ] À 14 h 05 : chaque table a choisi un billet.
 - [ ] À 15 h 05 : retour par table (ce qui a marché, ce qui a bloqué, ce qu'on adopte dès lundi).
