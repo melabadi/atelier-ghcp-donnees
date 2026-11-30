@@ -5,7 +5,7 @@ name: Validation
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'etape-*']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   valider:
     name: valider.ps1 (Docker)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Récupérer le dépôt
@@ -29,9 +29,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Installer sqlfluff (version épinglée)
+      - name: Installer ODBC Driver 18
+        run: |
+          curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/packages-microsoft-prod.deb
+          sudo dpkg -i /tmp/packages-microsoft-prod.deb
+          sudo apt-get update -qq
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+
+      - name: Installer les dépendances Python (versions épinglées)
         run: pip install -r requirements-dev.txt
 
-      - name: Valider (lint, personnalisations, hook, skills, Flyway, tests SQL)
+      - name: Valider (SQL et Python)
         shell: pwsh
         run: ./scripts/valider.ps1 -Mode Docker
