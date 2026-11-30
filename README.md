@@ -8,6 +8,10 @@ Dépôt gabarit d'une journée « GitHub Copilot pour l'ingénierie de données 
 
 > Contenu communautaire non officiel : ce dépôt n'est publié ni par Microsoft ni par GitHub. Toutes les données sont fictives.
 
+**Commencer sous Windows, sans Docker ni WSL :** préparez les [prérequis du poste](#poste-participant), puis lancez `pwsh .\scripts\installer-local.ps1` depuis votre copie du dépôt. Le message `[OK] Environnement prêt` confirme que les tests T-SQL et Python ont réussi sur SQL Server. La CI valide séparément les migrations avec Flyway sur une base neuve.
+
+**Avec l’app GitHub Copilot :** ouvrez votre clone de formation sur **This computer**, puis passez du mode **Plan** au mode **Interactive** pour réaliser le billet. Un nouveau worktree ne contient pas votre `.env` ignoré par Git : configurez-le dans le dossier de la session, sans transmettre de jeton au clavardage. Utilisez une base `brulerie_*` distincte par session parallèle. VS Code reste le parcours guidé; SSMS est facultatif.
+
 ## Table des matières
 
 1. [Prérequis](#prérequis)
@@ -33,17 +37,19 @@ Cette section peut être transmise telle quelle à l'équipe qui prépare les po
 | VS Code récent + extension GitHub Copilot Chat | Requis | Copilot harness (le moteur qui coordonne modèle, contexte et outils des sessions d'agent GHCP, partagé avec GitHub Copilot CLI) par défaut depuis VS Code 1.143; le harness Local, déprécié, est retiré en février 2027 |
 | Licence GitHub Copilot | Requis | Modèles offerts selon le plan et les politiques de l'organisation |
 | Git | Requis | |
-| PowerShell 7 | Recommandé | Nécessaire pour activer le hook sous Windows; les scripts restent compatibles avec Windows PowerShell 5.1 |
-| Docker ou SQL Server local | Requis pour la validation complète | Sinon `-Mode LintSeulement`; pré-télécharger l'image SQL Server la veille |
-| Flyway CLI Community ou image `redgate/flyway` | Requis pour la validation complète | Aucune licence |
-| Python 3 + sqlfluff | Recommandé | Requis en CI (`pip install -r requirements-dev.txt`) |
-| Python 3.10+ + Microsoft ODBC Driver 18 for SQL Server | Requis pour les tests Python | `python -m pip install -r requirements-dev.txt` installe pytest et pyodbc; le pilote ODBC s'installe séparément (17 accepté, détection automatique) |
-| sqlcmd (go-sqlcmd) | Pour `-Mode Local` | |
+| PowerShell 7 (`pwsh`) | Requis pour les commandes du parcours Windows et le hook | |
+| SQL Server local (Express suffit) | Requis pour les tests Windows | Instance de formation démarrée; `.\SQLEXPRESS` par défaut. Le compte Windows doit pouvoir créer `brulerie_demo` si elle n'existe pas. |
+| `sqlcmd` | Requis pour les tests Windows | Utilisé par le script de provisionnement et les tests SQL. |
+| Python 3.12 avec `pip` (version recommandée) | Requis pour les tests Windows | Autorisez l'accès à PyPI ou à un miroir interne. Le script installe pytest, pyodbc et sqlfluff. |
+| Microsoft ODBC Driver 18 for SQL Server | Requis pour les tests Python | À installer séparément; le pilote 17 convient aussi. |
+| SSMS ou extension MSSQL de VS Code | Facultatif | Pour explorer la base; SSMS est recommandé pour ouvrir les plans `.sqlplan`. |
 | GitHub Copilot CLI | Optionnel | `winget install GitHub.Copilot`, `npm install -g @github/copilot` (Node.js 22+) ou catalogue interne; la politique GitHub Copilot CLI doit être activée dans l'organisation |
 | GitHub CLI ou Azure CLI (extension azure-devops) | Optionnel | Créer la PR depuis le terminal |
 | Accès à l'espace Jira de formation + jeton | Requis l'après-midi | Cloud : jeton d'API + courriel; Data Center : jeton d'accès personnel (PAT) |
 
 Extensions VS Code recommandées (proposées à l'ouverture du dossier) : `GitHub.copilot-chat`, `ms-mssql.mssql`, `ms-vscode.powershell`.
+
+**Parcours Windows natif, sans Docker ni WSL :** avec les prérequis ci-dessus, lancez [`pwsh .\scripts\installer-local.ps1`](#installer-les-tests-locaux-sous-windows-sans-docker) à la racine du dépôt. Flyway et TCP/IP ne sont pas requis pour ce parcours.
 
 ### Animateur
 
@@ -55,7 +61,7 @@ GitHub Actions ou Azure Pipelines hébergé `ubuntu-24.04` (Docker, PowerShell 7
 
 ### Vérifier un poste
 
-Le script vérifie seulement : il n'installe rien.
+Pour le parcours Windows, utilisez `installer-local.ps1` ci-dessus. Pour les autres modes de validation, le script suivant vérifie les prérequis sans rien installer :
 
 ```powershell
 pwsh ./scripts/verifier-poste.ps1                  # mode Docker (par défaut)
@@ -71,18 +77,12 @@ Les participants n'ont pas besoin de compte GitHub externe : une personne récup
 
 ### Avec toutes les branches (recommandé)
 
-`--mirror` conserve les branches de rattrapage `etape-1` à `etape-4`.
+Depuis un clone neuf, copiez seulement `main` et les quatre branches pédagogiques vers **un dépôt vide** :
 
 ```powershell
-git clone --mirror <URL publique du gabarit> atelier-ghcp-donnees.git
+git clone --bare https://github.com/melabadi/atelier-ghcp-donnees.git atelier-ghcp-donnees.git
 cd atelier-ghcp-donnees.git
-git push --mirror <URL du dépôt interne vide>
-```
-
-Si le serveur cible refuse des références cachées (`refs/pull/*`), poussez seulement les branches et les étiquettes :
-
-```powershell
-git push <URL du dépôt interne vide> "refs/heads/*:refs/heads/*" "refs/tags/*:refs/tags/*"
+git push <URL-du-dépôt-interne-vide> main etape-1 etape-2 etape-3 etape-4
 ```
 
 ### Par ZIP
@@ -93,7 +93,7 @@ Le ZIP ne contient que la branche affichée : téléchargez aussi celui de chaqu
 
 1. Dans la copie interne, configurez le pipeline (voir [Validation et CI](#validation-et-ci)).
 2. Lancez-le sur `main`, puis sur chaque branche `etape-*` : tous doivent être verts.
-3. Sur un poste préparé, lancez `pwsh ./scripts/verifier-poste.ps1`, puis `pwsh ./scripts/valider.ps1`.
+3. Sur un poste participant Windows sans Docker, lancez `pwsh .\scripts\installer-local.ps1` pour vérifier l'accès à l'instance et les tests SQL et Python.
 
 ## Déroulé de la journée
 
@@ -116,7 +116,7 @@ Dîner : 11 h 30 – 13 h. Déroulé minute par minute : [docs/animation/script-
 
 | Heure | Étape | Résultat attendu | Rattrapage |
 | --- | --- | --- | --- |
-| 13 h 00 – 13 h 15 | Mise en place | Copie interne ouverte dans VS Code; `verifier-poste.ps1` et `valider.ps1` verts | — |
+| 13 h 00 – 13 h 15 | Mise en place | Copie interne ouverte dans VS Code; tests locaux SQL et Python réussis | — |
 | 13 h 15 – 13 h 35 | Fichier d'instructions | Conventions de l'équipe ajoutées | `etape-1` |
 | 13 h 35 – 14 h 05 | Jeton Jira + skill `jira-ticket` | Lecture d'un billet de l'espace de formation | `etape-2` |
 | 14 h 05 – 15 h 05 | Boucle complète | Billet → plan → migration + test → PR → CI verte → commentaire Jira | `etape-3`, `etape-4` |
@@ -135,9 +135,9 @@ Règle commune : bloqué plus de 10 minutes sur une étape? Passez sur sa branch
 - **Consignes** :
   1. Clonez la copie interne et ouvrez le dossier dans VS Code; acceptez les extensions recommandées.
   2. Dans la vue Chat, vérifiez que le Copilot harness (et non le harness Local) est choisi dans le sélecteur **Session Target**.
-  3. Lancez `pwsh ./scripts/verifier-poste.ps1`, puis `pwsh ./scripts/valider.ps1` (ou `-Mode LintSeulement` sans Docker).
+  3. Sous Windows, lancez `pwsh .\scripts\installer-local.ps1` pour préparer et tester la base de démo sans Docker.
 - **Exemple de demande** : « Explique la structure de ce dépôt et ce que fait scripts/valider.ps1, sans rien modifier. »
-- **Résultat attendu** : récapitulatif de `valider.ps1` sans `[ECHEC]`.
+- **Résultat attendu** : le script affiche `[OK] Environnement prêt` après les tests SQL et Python.
 - **Rattrapage** : aucun; demandez un coach.
 
 ### Étape 1 : fichier d'instructions
@@ -175,7 +175,7 @@ Règle commune : bloqué plus de 10 minutes sur une étape? Passez sur sa branch
   1. Choisissez un billet dans [docs/tickets/](docs/tickets/) : ATL-1 facile, ATL-2 à ATL-4 moyens, ATL-5 et ATL-6 en bonus.
   2. En mode Plan, demandez un plan à partir du billet; corrigez-le avant de l'accepter.
   3. En mode Agent, faites implémenter la migration et le test (skill `/nouvelle-migration` pour une migration versionnée).
-  4. Demandez une revue à l'agent `relecteur-sql`, puis lancez `pwsh ./scripts/valider.ps1`.
+  4. Demandez une revue à `relecteur-sql`. Sous Windows, testez la migration sur une **nouvelle** base : `pwsh .\scripts\installer-local.ps1 -Base brulerie_essai_01`. Changez le suffixe après chaque modification SQL : le provisionnement ne réapplique pas les migrations sur une base existante.
   5. Créez une branche, poussez et ouvrez la PR tôt, avec la clé du billet dans le titre : la CI tourne pendant la revue.
   6. Une fois la CI verte, faites commenter le billet par le skill `jira-ticket`.
 - **Exemples de demandes** :
@@ -222,6 +222,7 @@ La grille [docs/quand-utiliser-quoi.md](docs/quand-utiliser-quoi.md) croise chaq
 ├── scripts/
 │   ├── valider.ps1                       Validation unique, en local et en CI
 │   ├── verifier-poste.ps1                Vérification d'un poste, sans installation
+│   ├── installer-local.ps1               Dépendances et tests sur SQL Server sous Windows
 │   ├── provisionner-local.ps1            Base persistante locale pour MSSQL/SSMS
 │   └── hooks/garde-fous.ps1              Script du hook
 ├── docs/
@@ -282,7 +283,7 @@ Connexion : variables `SQL_SERVEUR`, `SQL_BASE` (défaut `brulerie_demo`), `SQL_
 
 Cas vérifiés : conversions et montants, résolution client/produit, paramètre `OUTPUT`, source vide, exclusion des lignes invalides ou inconnues, erreur de contrainte avec annulation complète, contrat de relance.
 
-**Progression de l'atelier préservée** : sur `main`, un deuxième appel insère encore les mêmes ventes (bogue ATL-2) et le test vérifie ce comportement actuel. Après avoir réalisé ATL-2 (ou sur `etape-4`), lancez `python -m pytest --contrat-relance=idempotent`; sur `main`, cette option échoue volontairement.
+**ATL-2 :** sur `main`, un deuxième appel insère encore les mêmes ventes. Pour reproduire le défaut sur la base de départ, lancez `python -m pytest --contrat-relance=idempotent`. Quand vous corrigez la procédure, remplacez `--contrat-relance=doublons` par `--contrat-relance=idempotent` dans `pytest.ini`, comme sur `etape-4`. L'installateur Windows et la CI vérifieront alors le nouveau contrat sans option supplémentaire.
 
 ### Latence et plan réel (facultatifs)
 
@@ -305,46 +306,22 @@ pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_ess
 Le script crée la base, puis exécute avec `sqlcmd` les migrations `V<n>` dans l'ordre numérique, les objets `R__` et les données d'exemple. **Une base existante n'est jamais modifiée** : le script l'indique et s'arrête. Si un fichier échoue, seule la base créée par ce lancement est supprimée. Pour repartir de zéro, supprimez vous-même la base dans SSMS. `-Serveur` peut venir de `SQL_SERVEUR` dans `.env`; les identifiants SQL sont lus par le script, jamais affichés.
 
 Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS`, base `brulerie_demo`. Pour charger `dw.vente`, exécutez **une seule fois** `EXEC etl.usp_charger_ventes;` : sur `main`, une relance double les ventes (ATL-2).
+
 ### GitHub Actions
 
-`.github/workflows/validation.yml` s'exécute sur chaque PR et chaque poussée sur `main`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Les tests SQL existants sont conservés. Aucun secret externe ni déploiement.
+La validation s'exécute sur les PR et sur chaque poussée vers `main` ou `etape-*`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Aucun secret externe ni déploiement.
 
-### Rejouer la CI localement sans Docker Desktop (WSL)
+### Installer les tests locaux sous Windows sans Docker
 
-Docker Engine dans une distribution WSL 2 suffit. Lancez la validation **depuis WSL** : le démon doit pouvoir monter le dépôt par un chemin Linux (`/mnt/c/...`). Exemple pour Fedora (sous Ubuntu, utilisez `apt` et `packages-microsoft-prod.deb`) :
-
-```bash
-# Une fois : PowerShell, ODBC Driver 18 et dépendances Python épinglées.
-sudo curl -fsSL https://packages.microsoft.com/config/rhel/9/prod.repo -o /etc/yum.repos.d/microsoft-prod.repo
-sudo ACCEPT_EULA=Y dnf install -y powershell msodbcsql18 unixODBC python3-pip
-python3 -m venv ~/.venvs/atelier-ghcp && ~/.venvs/atelier-ghcp/bin/pip install -r requirements-dev.txt
-
-# Validation complète (conteneur SQL Server jetable, image redgate/flyway, pytest).
-PATH=~/.venvs/atelier-ghcp/bin:/usr/local/bin:/usr/bin pwsh ./scripts/valider.ps1 -Mode Docker
-```
-
-Le `PATH` limité évite que WSL utilise les outils Windows (Flyway, Python) au lieu de ceux de Linux, comme sur l'agent CI.
-
-Pour rejouer le workflow GitHub lui-même, installez [act](https://nektosact.com). L'image `catthehacker/ubuntu:act-24.04` ne contient pas `pwsh` : construisez une image dérivée une fois, puis lancez le job.
-
-```bash
-printf 'FROM catthehacker/ubuntu:act-24.04\nRUN curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -o /tmp/p.deb && dpkg -i /tmp/p.deb && apt-get update -qq && apt-get install -y -qq powershell\n' | docker build -t atelier-act:24.04 -
-act workflow_dispatch -W .github/workflows/validation.yml -j valider -P ubuntu-24.04=atelier-act:24.04
-```
-
-Dans un worktree Git créé sous Windows, `act` signale « not located inside a git repository » : ces avertissements sont sans effet sur le job.
-
-### Sans Docker : SQL Server for Linux dans WSL
-
-Depuis **PowerShell**, à la racine du dépôt, lancez la commande suivante. Elle suppose une distribution WSL 2 **Fedora 43 x86_64** nommée `fedora-wsl`, réservée à l'atelier, avec systemd, `curl` et un accès Internet. L'option confirme l'acceptation des licences Microsoft (édition Developer pour le développement et les tests).
+Installez d'abord les [prérequis du poste participant](#poste-participant). Par exemple, si `sqlcmd` manque : `winget install Microsoft.Sqlcmd`. Le script installe les dépendances Python, crée `brulerie_demo` si elle n'existe pas, puis exécute les tests SQL et Python sur cette base avec l'authentification Windows :
 
 ```powershell
-wsl -d fedora-wsl -u root -- bash scripts/installer-wsl.sh --accepter-licences
+pwsh .\scripts\installer-local.ps1
+# ou préciser l'instance et le nom de base :
+pwsh .\scripts\installer-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_demo
 ```
 
-Le script installe SQL Server 2022 Developer, `sqlcmd`, ODBC Driver 18, PowerShell, Git, Flyway et les dépendances Python de `requirements-dev.txt`. Sur une instance neuve, choisissez un mot de passe `sa` fort et conservez-le dans votre gestionnaire de mots de passe. Sur une instance configurée, le script réutilise le mot de passe existant sans le modifier (saisie masquée, ou fichier `/root/.atelier-sa` déjà présent, appartenant à root et de mode `600`). La même commande peut être relancée : elle termine par `valider.ps1 -Mode Local`, qui crée puis supprime sa propre base de test. Elle ne modifie pas l'instance SQL Express de Windows.
-
-WSL relaie `localhost` vers Windows : SSMS, l'extension MSSQL et pytest sous Windows se connectent à `127.0.0.1,1433` (authentification SQL, `sa`). **Limite** : Microsoft ne prend en charge SQL Server for Linux que sur certaines distributions (RHEL, SLES, Ubuntu); Fedora et WSL conviennent à un poste d'atelier, pas à la production.
+Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas la marque de cet installateur (y compris une ancienne base de démonstration), il refuse de lancer les tests : choisissez un nouveau nom avec `-Base`. Les tests annulent leurs écritures. Le script n'active pas TCP et ne redémarre pas de service. Pour valider les migrations via Flyway, utilisez la CI ou `valider.ps1 -Mode Local` avec Flyway CLI et une instance accessible par TCP.
 
 ### Azure Pipelines (Azure Repos)
 
@@ -371,7 +348,7 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 
 | Symptôme | Cause probable | Solution |
 | --- | --- | --- |
-| `Docker absent` ou démon arrêté | Docker non installé, non démarré ou interdit | Démarrez Docker Desktop, ou utilisez Docker Engine dans WSL (voir « Rejouer la CI localement »); sinon `-Mode Local` (SQL Server local) ou `-Mode LintSeulement` |
+| `Docker absent` ou démon arrêté | Docker non installé, non démarré ou interdit | Utilisez l'installateur local Windows (section ci-dessus), `-Mode Local` ou `-Mode LintSeulement` |
 | Téléchargement d'image très long ou refusé | Proxy ou registre bloqué | Pré-téléchargez la veille (`docker pull mcr.microsoft.com/mssql/server:2022-latest`, `docker pull redgate/flyway:13`); configurez le proxy de Docker Desktop |
 | `pip install` ou appels d'API en délai dépassé | Proxy d'entreprise | Définissez `HTTPS_PROXY` dans la session; utilisez `-Simulation` pour les skills |
 | Erreur 401 du skill `jira-ticket` | Jeton expiré ou mal copié, courriel absent (Cloud), mauvais `JIRA_DEPLOIEMENT` | Recréez le jeton et vérifiez `.env`. Cloud : courriel + jeton d'API; Data Center : PAT |
@@ -382,11 +359,11 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 | `Aucun « ODBC Driver NN for SQL Server »` dans pytest | pyodbc installé, mais pilote ODBC absent | Installer Microsoft ODBC Driver 18 for SQL Server |
 | Budget p95 dépassé | Volume, charge de l'instance ou budget inadapté | Consulter les échantillons et le plan conservés; ne pas conclure à une régression de production sur ce seul scénario |
 | `[IGNORE]` pour le skill `jira-ticket` | Attendu sur `main` : le script contient des `TODO-ATELIER` | Complétez-les (étape 2) ou passez sur `etape-2` |
-| Exécution de script refusée | Politique d'exécution de Windows PowerShell | `powershell -ExecutionPolicy Bypass -File ./scripts/valider.ps1` |
+| Exécution de script refusée | Politique d'exécution du poste | Utilisez PowerShell 7 (`pwsh`) et faites approuver les scripts de formation selon la politique de votre organisation. |
 
 ## Réinitialiser pour une nouvelle cohorte
 
-1. Repartez d'une nouvelle copie du gabarit (**Use this template** ou [copie interne](#obtenir-une-copie-interne)) plutôt que de nettoyer l'ancienne.
+1. Repartez d'une nouvelle copie du gabarit (**Use this template** avec **Include all branches**, ou [copie interne](#obtenir-une-copie-interne)) plutôt que de nettoyer l'ancienne.
 2. Supprimez les branches et les PR des participants dans l'ancienne copie, ou archivez-la.
 3. Révoquez les jetons Jira et les PAT Azure DevOps créés pour la journée.
 4. Videz l'espace Jira de formation, puis réimportez [docs/tickets/import-jira.csv](docs/tickets/import-jira.csv).

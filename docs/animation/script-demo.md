@@ -9,7 +9,7 @@ Fil conducteur : l'élément de travail Azure DevOps fictif **42**, « Retirer u
 - [ ] Copie du dépôt ouverte dans VS Code, sur `main`, arbre propre (`git status`).
 - [ ] Copilot harness (le moteur d'exécution des agents GitHub Copilot, partagé avec GitHub Copilot CLI) choisi dans le sélecteur **Session Target** de la vue Chat.
 - [ ] `.env` rempli (`ADO_ORG_URL`, `ADO_PROJET`, `ADO_PAT`), jamais affiché à l'écran.
-- [ ] `pwsh ./scripts/valider.ps1` vert, conteneur SQL Server déjà téléchargé.
+- [ ] `pwsh .\scripts\installer-local.ps1` réussi sur le poste Windows; CI Flyway verte sur la copie interne.
 - [ ] Terminal avec GitHub Copilot CLI ouvert dans le même dossier (repli du hook).
 - [ ] SSMS ou l'extension MSSQL connecté à une base de démo (facultatif).
 - [ ] Police agrandie, notifications coupées.
@@ -64,7 +64,7 @@ Gardez ces fichiers : ils servent au segment suivant.
 | --- | --- | --- | --- | --- |
 | 10 h 35 | Lecture de l'élément de travail | « Lis l'élément de travail 42 et résume ses critères d'acceptation. » | Le skill `azure-devops-workitem` s'active : titre, état, description, quatre critères | `-Simulation` : `pwsh ./.github/skills/azure-devops-workitem/azure-devops-workitem.ps1 -Action Lire -Id 42 -Simulation` |
 | 10 h 39 | Mode Plan | « Propose un plan pour l'élément de travail 42 à partir des fichiers V4 déjà créés. » | Plan : `ALTER TABLE` avec défaut, test de la valeur par défaut et des ventes conservées | Plan préparé |
-| 10 h 43 | Mode Agent | « Implémente le plan, puis lance pwsh ./scripts/valider.ps1. » | Migration et test complétés; validation verte (6 étapes) | `-Mode LintSeulement` si Docker fait défaut |
+| 10 h 43 | Mode Agent | « Implémente le plan, puis lance `pwsh .\scripts\installer-local.ps1 -Base brulerie_demo_42` avec un nom de base neuf. » | Migration appliquée et tests passés sur SQL Express | Laisser la CI valider si SQL Server local est indisponible |
 | 10 h 50 | PR lancée tôt | « Crée la branche ab-42-est-actif, commite, pousse et ouvre une PR. » | PR ouverte avec le gabarit rempli; la CI démarre | `gh pr create` ou `az repos pr create` à la main |
 | 10 h 53 | Pendant la CI | Parcourir le gabarit de PR et `azure-pipelines.yml` | La CI appelle le même `valider.ps1` | — |
 | 10 h 58 | CI verte | — | Vérification verte sur la PR | Montrer une exécution verte précédente |

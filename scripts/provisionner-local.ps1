@@ -13,8 +13,9 @@
 [CmdletBinding()]
 param(
     [string]$Serveur,
-    [ValidatePattern('^[A-Za-z0-9_]+$')]
-    [string]$Base = 'brulerie_demo'
+    [ValidatePattern('^brulerie_[A-Za-z0-9_]+$')]
+    [string]$Base = 'brulerie_demo',
+    [switch]$AuthentificationWindows
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -22,7 +23,7 @@ $racine = Split-Path -Parent $PSScriptRoot
 
 $config = @{}
 $fichierEnv = Join-Path $racine '.env'
-if (Test-Path -LiteralPath $fichierEnv) {
+if (-not $AuthentificationWindows -and (Test-Path -LiteralPath $fichierEnv)) {
     foreach ($ligne in Get-Content -LiteralPath $fichierEnv -Encoding UTF8) {
         if ($ligne -match '^\s*(SQL_[A-Z_]+)\s*=\s*(.+?)\s*$') { $config[$Matches[1]] = $Matches[2].Trim('"', "'") }
     }
@@ -34,7 +35,7 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
 }
 
 $connexion = @('-S', $Serveur, '-C', '-b')
-if ($config['SQL_UTILISATEUR'] -and $config['SQL_AUTHENTIFICATION'] -ne 'windows') {
+if (-not $AuthentificationWindows -and $config['SQL_UTILISATEUR'] -and $config['SQL_AUTHENTIFICATION'] -ne 'windows') {
     $connexion += @('-U', $config['SQL_UTILISATEUR'])
     $env:SQLCMDPASSWORD = $config['SQL_MOT_DE_PASSE']
 }
@@ -44,6 +45,10 @@ try {
     $existe = & sqlcmd @connexion -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'$Base') IS NULL THEN 0 ELSE 1 END;"
     if ($LASTEXITCODE -ne 0) { throw "Connexion à $Serveur impossible." }
     if (($existe -join '').Trim() -eq '1') {
+        $marque = & sqlcmd @connexion -d $Base -h -1 -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.extended_properties WHERE class = 0 AND name = N'atelier_ghcp_donnees' AND CONVERT(nvarchar(32), value) = N'provisionner-local';"
+        if ($LASTEXITCODE -ne 0 -or ($marque -join '').Trim() -ne '1') {
+            throw "Base existante non reconnue : $Base. Rien n'a été modifié. Choisissez un nouveau nom avec -Base."
+        }
         Write-Host "La base $Base existe déjà sur $Serveur : rien n'a été modifié."
         return
     }
@@ -64,6 +69,8 @@ try {
             throw "$($fichier.Name) a échoué : base $Base supprimée (créée par ce lancement)."
         }
     }
+    & sqlcmd @connexion -d $Base -Q "EXEC sys.sp_addextendedproperty @name=N'atelier_ghcp_donnees', @value=N'provisionner-local';"
+    if ($LASTEXITCODE -ne 0) { throw "Impossible de marquer $Base comme base de l'atelier. Vérifiez la base dans SSMS." }
     Write-Host "[OK] Base $Base prête sur $Serveur. Premier chargement : EXEC etl.usp_charger_ventes;"
 }
 finally {
