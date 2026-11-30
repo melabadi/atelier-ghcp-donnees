@@ -91,6 +91,8 @@ Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas l
 
 ### Azure Pipelines (Azure Repos)
 
+[`azure-pipelines.yml`](../azure-pipelines.yml) est l'équivalent de [`.github/workflows/validation.yml`](../.github/workflows/validation.yml) : sur `ubuntu-24.04`, Python 3.12, ODBC Driver 18, `pip install -r requirements-dev.txt`, puis `pwsh ./scripts/valider.ps1 -Mode Docker`. Lancez-le sur `main` et sur chaque `etape-*` avant l'atelier.
+
 1. **Pipelines** > **New pipeline** > **Azure Repos Git** > choisissez le dépôt > **Existing Azure Pipelines YAML file** > `/azure-pipelines.yml`.
 2. Pour valider les PR : **Repos** > **Branches** > `main` > **Branch policies** > **Build validation** > ajoutez ce pipeline.
 3. Agent auto-hébergé sans Docker : remplacez la valeur de la variable `modeValidation` par `LintSeulement`.

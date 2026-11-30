@@ -6,7 +6,7 @@ Pour une vingtaine de participants, un animateur et deux ou trois coachs.
 
 - **Tables mixtes** : quatre ou cinq personnes par table, en mélangeant profils (ingénierie de données, analyse, plateforme) et niveaux d'aisance avec GitHub Copilot (GHCP). Chacun travaille sur son poste, mais la table s'entraide d'abord.
 - **Un coach pour deux tables**, au plus.
-- **Un écran partagé** reste sur le tableau de l'atelier du [README](../../README.md#atelier--compléter-lécosystème-ghcp).
+- **Un écran partagé** reste sur le tableau de l'[atelier](../atelier.md).
 
 ## Rôle des coachs
 
