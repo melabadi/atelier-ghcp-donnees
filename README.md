@@ -37,7 +37,7 @@ Cette section peut être transmise telle quelle à l'équipe qui prépare les po
 | Docker ou SQL Server local | Requis pour la validation complète | Sinon `-Mode LintSeulement`; pré-télécharger l'image SQL Server la veille |
 | Flyway CLI Community ou image `redgate/flyway` | Requis pour la validation complète | Aucune licence |
 | Python 3 + sqlfluff | Recommandé | Requis en CI (`pip install -r requirements-dev.txt`) |
-| Python 3.10+ + pytest + pyodbc + Microsoft ODBC Driver 18 | Requis pour les tests Python réels | `python -m pip install -r requirements-dev.txt`; le pilote ODBC s'installe séparément. Pilote 17 existant : `PYTEST_ODBC_DRIVER=ODBC Driver 17 for SQL Server` |
+| Python 3.10+ + Microsoft ODBC Driver 18 for SQL Server | Requis pour les tests Python | `python -m pip install -r requirements-dev.txt` installe pytest et pyodbc; le pilote ODBC s'installe séparément (17 accepté, détection automatique) |
 | sqlcmd (go-sqlcmd) | Pour `-Mode Local` | |
 | GitHub Copilot CLI | Optionnel | `winget install GitHub.Copilot`, `npm install -g @github/copilot` (Node.js 22+) ou catalogue interne; la politique GitHub Copilot CLI doit être activée dans l'organisation |
 | GitHub CLI ou Azure CLI (extension azure-devops) | Optionnel | Créer la PR depuis le terminal |
@@ -215,8 +215,7 @@ La grille [docs/quand-utiliser-quoi.md](docs/quand-utiliser-quoi.md) croise chaq
 ├── donnees-exemple/                      Données fictives (environnements dev et ci seulement)
 ├── tests/
 │   ├── sql/                              Tests SQL (THROW si une attente échoue)
-│   ├── python/                           pytest, contrats réels et mesures facultatives; SQL séparé
-│   ├── local/                            Tests réels du provisionnement sans TCP
+│   ├── python/                           pytest sur SQL Server réel, mesures facultatives
 │   ├── hooks/                            Fixtures du hook
 │   ├── skills/                           Tests des scripts de skills (-Simulation)
 │   └── fixtures/                         Réponses d'API enregistrées
@@ -224,7 +223,6 @@ La grille [docs/quand-utiliser-quoi.md](docs/quand-utiliser-quoi.md) croise chaq
 │   ├── valider.ps1                       Validation unique, en local et en CI
 │   ├── verifier-poste.ps1                Vérification d'un poste, sans installation
 │   ├── provisionner-local.ps1            Base persistante locale pour MSSQL/SSMS
-│   ├── sql-server.ps1                    Configuration partagée et initialisation du schéma
 │   └── hooks/garde-fous.ps1              Script du hook
 ├── docs/
 │   ├── quand-utiliser-quoi.md            Grille des briques GHCP
@@ -249,7 +247,7 @@ pwsh ./scripts/valider.ps1 -Mode LintSeulement  # étapes 1 à 4, sans base de d
 
 | Étape | Contenu |
 | --- | --- |
-| 1 | Lint SQL avec sqlfluff (dialecte tsql); paramètres ODBC des tests rendus uniquement pour le lint |
+| 1 | Lint SQL avec sqlfluff (dialecte tsql) |
 | 2 | Personnalisations GHCP : en-têtes des skills et des agents, JSON des hooks, aucun `*.prompt.md` |
 | 3 | Tests du hook par fixtures (`tests/hooks/`) |
 | 4 | Tests des scripts de skills en `-Simulation` (`tests/skills/`) |
@@ -265,73 +263,51 @@ En `-Mode Local`, remplissez `SQL_SERVEUR` dans `.env`. Si `SQL_AUTHENTIFICATION
 
 ### Tests Python sur SQL Server réel
 
-Ces tests sont des **tests de comportement isolés de procédure**, pas des tests unitaires sans moteur : aucune réponse SQL n'est simulée. Le validateur crée une base `brulerie_val_<identifiant>`, applique le schéma et les données, puis lance `python -m pytest tests/python -q -s --tb=short --contrat-relance doublons`. Chaque test écrit dans une transaction annulée; la procédure peut elle-même annuler cette transaction lors d'une erreur. La base est supprimée à la fin, même après un échec. Une base de démo ou une base sans marque de propriété est refusée par pytest.
-
-Cas vérifiés : conversions et montants exacts, résolution client/produit, paramètre `OUTPUT`, source vide, exclusions des lignes non convertibles/inconnues, propagation des erreurs de contrainte et annulation complète, contrat de relance.
+Aucune réponse SQL n'est simulée : pytest appelle `etl.usp_charger_ventes` sur un vrai SQL Server. Chaque test prépare ses propres lignes (`PY-...`) dans une transaction **annulée** à la fin; la base visée n'est donc pas modifiée. Installation et lancement, en trois étapes :
 
 ```powershell
+# 1. Dépendances : sqlfluff, pytest, pyodbc. Installer aussi Microsoft ODBC Driver 18
+#    for SQL Server (le pilote 17 fonctionne; le plus récent est détecté automatiquement).
 python -m pip install -r requirements-dev.txt
-python -c "import pyodbc; print(pyodbc.drivers())"
 
-# Poste SQL Express sans TCP : authentification Windows, pilote 17 déjà installé.
+# 2. Base de démo locale (sqlcmd seulement; ni Flyway, ni Java, ni TCP requis).
+pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS'
+
+# 3. Tests.
 $env:SQL_SERVEUR = '.\SQLEXPRESS'
-$env:SQL_AUTHENTIFICATION = 'windows'
-$env:PYTEST_ODBC_DRIVER = 'ODBC Driver 17 for SQL Server'
-pwsh .\scripts\verifier-poste.ps1 -Mode Local -MethodeSchema SqlcmdInitial
-pwsh .\scripts\valider.ps1 -Mode Local -MethodeSchema SqlcmdInitial
-
-# TCP configuré par l'administrateur : chemin Flyway habituel, recommandé pour les migrations.
-pwsh .\scripts\valider.ps1 -Mode Local
+python -m pytest
 ```
 
-`SqlcmdInitial` est une **initialisation seulement** : fichiers `V<n>` triés numériquement, objets `R__` par nom, puis données d'exemple. Aucun historique Flyway n'est créé. Il ne remplace pas Flyway pour mettre une base à niveau; il exige une base neuve sans tables et ne s'active jamais automatiquement après un échec JDBC. Aucun changement TCP, service SQL Server ou SQL Server Browser n'est effectué.
+Connexion : variables `SQL_SERVEUR`, `SQL_BASE` (défaut `brulerie_demo`), `SQL_UTILISATEUR`, `SQL_MOT_DE_PASSE` et `SQL_AUTHENTIFICATION`, lues dans l'environnement puis dans `.env`. Sans utilisateur, l'authentification Windows est utilisée. `valider.ps1` lance aussi ces tests (étape 7) sur sa base jetable.
 
-**Progression de l'atelier préservée** : sur `main` et jusqu'à `etape-3`, le deuxième appel insère encore les mêmes ventes (bogue ATL-2). Le contrat par défaut `doublons` vérifie ce comportement existant, sans le corriger. Après réalisation d'ATL-2 (ou après avoir reporté ces outils sur `etape-4`), utilisez `-ContratRelance idempotent`; cette option échoue volontairement sur `main` et exige zéro nouvelle insertion. Les outils ajoutés ne sont pas rétroportés automatiquement aux branches publiées. La vue mensuelle ATL-1 reste un sujet de `etape-3`; les tests Python ne l'exigent pas sur `main`.
+Cas vérifiés : conversions et montants, résolution client/produit, paramètre `OUTPUT`, source vide, exclusion des lignes invalides ou inconnues, erreur de contrainte avec annulation complète, contrat de relance.
+
+**Progression de l'atelier préservée** : sur `main`, un deuxième appel insère encore les mêmes ventes (bogue ATL-2) et le test vérifie ce comportement actuel. Après avoir réalisé ATL-2 (ou sur `etape-4`), lancez `python -m pytest --contrat-relance=idempotent`; sur `main`, cette option échoue volontairement.
 
 ### Latence et plan réel (facultatifs)
 
 ```powershell
-# En reprenant les variables de connexion ci-dessus :
-$env:PYTEST_LIGNES = '10000'             # 1 à 1000000
-$env:PYTEST_REPETITIONS = '20'           # au moins 5; plus 2 échauffements
-$env:PYTEST_RESULTATS = 'resultats-python'
-pwsh .\scripts\valider.ps1 -Mode Local -MethodeSchema SqlcmdInitial -PerformancePython
-
-# Budget explicite si l'équipe en a établi un sur cet environnement :
-$env:PYTEST_P95_MAX_MS = '500'
-pwsh .\scripts\valider.ps1 -Mode Local -MethodeSchema SqlcmdInitial -PerformancePython
+python -m pytest -m performance -s                    # mesure seulement
+python -m pytest -m performance -s --p95-max-ms=500   # avec un budget établi par l'équipe
 ```
 
-Sans `PYTEST_P95_MAX_MS`, le scénario **mesure** sans verdict de latence. Avec un budget positif et fini, pytest échoue si le p95 le dépasse. Chaque répétition recharge une cible vide; remise à zéro, génération des données et capture du plan sont exclues du chronométrage. Le temps client comprend l'appel ODBC et la réception du paramètre de sortie; le cache est réchauffé, la connexion est réutilisée et une transaction externe est annulée. Ce n'est donc ni une mesure de connexion, ni une mesure de validation durable du journal, ni une preuve de débit de production.
+Le test génère 10 000 ventes, charge 2 fois à vide pour réchauffer, puis chronomètre 20 chargements côté client (médiane et p95). Il capture ensuite le plan réel avec `SET STATISTICS XML ON` et écrit `resultats-python/mesures.json` ainsi que `chargement-N.sqlplan`, ouvrables dans SSMS. Le résumé compare lignes estimées et réelles par opérateur. Sans `--p95-max-ms`, aucun verdict de latence n'est rendu. Aucun `Index Seek` n'est imposé : un scan peut être raisonnable selon les données.
 
-Chaque lancement conserve un dossier unique : `mesures.json` (échantillons, médiane, p95 par rang, version du moteur, volume, budget) et `chargement-*.sqlplan` ouvrables dans SSMS. L'analyse descriptive liste les opérateurs, lignes estimées, lignes réelles cumulées par thread, exécutions, avertissements et suggestions d'index. Les estimations sont par exécution : comparez-les aux lignes réelles en tenant compte du nombre d'exécutions. Aucun `Index Seek` n'est imposé; un scan peut être raisonnable selon les données. Les suggestions du moteur ne sont pas appliquées automatiquement.
-
-**Fait documenté** : `SET STATISTICS XML ON` exécute réellement la requête et retourne le plan avec ses compteurs; les permissions d'exécution et `SHOWPLAN` sont nécessaires sur les bases référencées ([Microsoft Learn](https://learn.microsoft.com/sql/t-sql/statements/set-statistics-xml-transact-sql?view=sql-server-ver17)). **Recommandation de l'atelier** : ajuster volume, distribution, concurrence et budget sur un environnement représentatif avant toute conclusion de performance. Aucun cache global ni réglage de l'instance n'est modifié.
+**Fait documenté** : `SET STATISTICS XML ON` exécute réellement la requête et retourne le plan avec ses compteurs; il exige la permission `SHOWPLAN` ([Microsoft Learn](https://learn.microsoft.com/sql/t-sql/statements/set-statistics-xml-transact-sql?view=sql-server-ver17)). **Recommandation** : ces mesures (petites données, cache chaud, connexion réutilisée, transaction annulée) ne prouvent pas la performance de production; ajustez volume et budget sur un environnement représentatif.
 
 ### Provisionner une base locale pour MSSQL/SSMS
 
 ```powershell
-# Sans TCP, sur le poste SQL Express décrit ci-dessus :
-pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_demo_python -MethodeSchema SqlcmdInitial
-
-# Avec TCP : Flyway dev, schéma et données d'exemple idempotentes.
-pwsh .\scripts\provisionner-local.ps1 -Serveur 'localhost,1433' -Base brulerie_demo
-
-# Tests réels de sécurité du provisionnement; deux bases uniques nettoyées à la fin.
-pwsh .\tests\local\provisionnement.Tests.ps1 -Serveur '.\SQLEXPRESS'
+pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS'                       # base brulerie_demo
+pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_essai  # autre nom
 ```
 
-Le nom doit commencer par `brulerie_demo`; seuls `.`, `(local)`, `localhost` et `127.0.0.1`, avec instance ou port facultatif, sont acceptés. Le compte doit pouvoir créer une base et ses objets. Les identifiants peuvent venir des variables `SQL_*` ou de `.env` lu par le script, jamais affiché. Ne copiez pas de secret dans une commande; `.env` reste ignoré par Git. La confiance au certificat est réservée à ces environnements locaux de démo.
+Le script crée la base, puis exécute avec `sqlcmd` les migrations `V<n>` dans l'ordre numérique, les objets `R__` et les données d'exemple. **Une base existante n'est jamais modifiée** : le script l'indique et s'arrête. Si un fichier échoue, seule la base créée par ce lancement est supprimée. Pour repartir de zéro, supprimez vous-même la base dans SSMS. `-Serveur` peut venir de `SQL_SERVEUR` dans `.env`; les identifiants SQL sont lus par le script, jamais affichés.
 
-Une base préexistante non marquée est refusée, jamais adoptée, vidée ou supprimée. Les marques distinguent `Flyway` et `SqlcmdInitial` : impossible de passer de l'un à l'autre sur la même base via ce script. Pour un instantané natif, une relance vérifie l'empreinte des fichiers SQL sans les réappliquer ni remplacer les modifications faites dans SSMS. Si les fichiers changent ou si l'initialisation était partielle, choisissez un nouveau nom; la base existante reste disponible pour diagnostic. Pour Flyway, les migrations et les données répétables suivent `flyway.toml` (`dev`); une migration de données modifiée peut remplacer `stg`.
-
-Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS` en authentification Windows, puis choisissez `brulerie_demo_python`. `dw.client`, `dw.produit` et `stg.vente_brute` sont alimentées. Pour charger `dw.vente`, exécutez **une seule fois** `EXEC etl.usp_charger_ventes;` : sur `main`, une relance double les ventes par conception de l'atelier. Le provisionnement n'appelle pas cette procédure et ne supprime jamais sa base persistante.
-
+Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS`, base `brulerie_demo`. Pour charger `dw.vente`, exécutez **une seule fois** `EXEC etl.usp_charger_ventes;` : sur `main`, une relance double les ventes (ATL-2).
 ### GitHub Actions
 
 `.github/workflows/validation.yml` s'exécute sur chaque PR et chaque poussée sur `main`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Les tests SQL existants sont conservés. Aucun secret externe ni déploiement.
-
-Lancement manuel avec l'entrée `performance=true` : mesures et plans facultatifs conservés comme artefact `resultats-python`, même en cas d'échec. Aucun budget universel n'est imposé en CI.
 
 ### Azure Pipelines (Azure Repos)
 
@@ -365,8 +341,8 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 | Le hook ne se déclenche pas | Fichier encore en `.disabled`, harness Local sélectionné, ancienne session, hooks bloqués par une politique | Renommez en `garde-fous.json`, choisissez le Copilot harness dans **Session Target**, ouvrez une nouvelle session; sinon faites la démo dans GitHub Copilot CLI |
 | Skills, agent ou hook absents dans VS Code | Harness Local encore sélectionné | Choisissez le Copilot harness dans le sélecteur **Session Target** de la vue Chat |
 | Tous les outils sont refusés | Hook actif sans PowerShell 7 (`pwsh` introuvable) | Renommez le hook en `.disabled`; installez PowerShell 7 avant de le réactiver |
-| `-Mode Local` : Flyway ne se connecte pas | Instance nommée sans TCP/IP ni SQL Server Browser | Faire configurer TCP/port par l'administrateur; sinon initialisation explicite `-MethodeSchema SqlcmdInitial` sur une base neuve, ou Docker |
-| `Pilote absent` dans pytest | pyodbc installé, mais pilote ODBC absent ou mauvais nom | Installer ODBC Driver 18 séparément ou définir `PYTEST_ODBC_DRIVER` au nom exact du pilote 17 installé |
+| `-Mode Local` : Flyway ne se connecte pas | Instance nommée sans TCP/IP ni SQL Server Browser | Faire configurer TCP/port par l'administrateur; sinon `provisionner-local.ps1` (sqlcmd) puis `python -m pytest`, ou Docker |
+| `Aucun « ODBC Driver NN for SQL Server »` dans pytest | pyodbc installé, mais pilote ODBC absent | Installer Microsoft ODBC Driver 18 for SQL Server |
 | Budget p95 dépassé | Volume, charge de l'instance ou budget inadapté | Consulter les échantillons et le plan conservés; ne pas conclure à une régression de production sur ce seul scénario |
 | `[IGNORE]` pour le skill `jira-ticket` | Attendu sur `main` : le script contient des `TODO-ATELIER` | Complétez-les (étape 2) ou passez sur `etape-2` |
 | Exécution de script refusée | Politique d'exécution de Windows PowerShell | `powershell -ExecutionPolicy Bypass -File ./scripts/valider.ps1` |

@@ -1,5 +1,5 @@
 # Validation du dépôt : même script qu'en local et que dans Azure Pipelines.
-# Mesures/plans facultatifs seulement; aucun secret, aucun déploiement.
+# Aucun artefact, aucun secret, aucun déploiement.
 name: Validation
 
 on:
@@ -7,11 +7,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      performance:
-        description: Mesurer la latence et capturer le plan réel
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -46,12 +41,4 @@ jobs:
 
       - name: Valider (SQL et Python)
         shell: pwsh
-        run: ./scripts/valider.ps1 -Mode Docker -PerformancePython:('${{ inputs.performance }}' -eq 'true')
-
-      - name: Conserver les mesures et les plans facultatifs
-        if: always() && inputs.performance
-        uses: actions/upload-artifact@v6
-        with:
-          name: resultats-python
-          path: resultats-python/
-          if-no-files-found: warn
+        run: ./scripts/valider.ps1 -Mode Docker

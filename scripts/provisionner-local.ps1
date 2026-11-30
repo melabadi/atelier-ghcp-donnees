@@ -1,95 +1,71 @@
 <#
 .SYNOPSIS
-    Crée une base de démo persistante sur une instance LOCALE.
+    Crée une base de démo locale (schéma, procédure, données d'exemple) pour MSSQL ou SSMS.
 .DESCRIPTION
-    Refuse toute base existante sans marque de propriété. Ne supprime aucune base.
-    Ne charge pas dw.vente automatiquement (ATL-2 : relance non idempotente sur main).
+    Utilise seulement sqlcmd : ni Flyway, ni Java, ni TCP/IP requis (.\SQLEXPRESS fonctionne).
+    Si la base existe déjà, rien n'est modifié. Si l'initialisation échoue, la base créée
+    par ce lancement est supprimée. La table dw.vente reste vide : lancez
+    EXEC etl.usp_charger_ventes; une seule fois (sur main, une relance crée des doublons, ATL-2).
+    Connexion lue dans .env : SQL_SERVEUR, SQL_UTILISATEUR et SQL_MOT_DE_PASSE (sinon Windows).
+.EXAMPLE
+    pwsh ./scripts/provisionner-local.ps1 -Serveur '.\SQLEXPRESS'
 #>
 [CmdletBinding()]
 param(
-    [ValidatePattern('^brulerie_demo(?:_[a-z0-9_]+)?$')]
-    [string]$Base = 'brulerie_demo',
     [string]$Serveur,
-    [ValidateSet('Flyway', 'SqlcmdInitial')]
-    [string]$MethodeSchema = 'Flyway'
+    [ValidatePattern('^[A-Za-z0-9_]+$')]
+    [string]$Base = 'brulerie_demo'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
-. (Join-Path $PSScriptRoot 'sql-server.ps1')
-Import-FichierEnv (Join-Path $racine '.env')
-if (-not $Serveur) { $Serveur = $env:SQL_SERVEUR }
-if (-not $Serveur -or $Serveur -notmatch '^(?:\.|\(local\)|localhost|127\.0\.0\.1)(?:\\[A-Za-z0-9_-]+|,\d+)?$') {
-    throw 'Serveur local requis : localhost,port ou .\SQLEXPRESS; aucun hôte distant accepté.'
+
+$config = @{}
+$fichierEnv = Join-Path $racine '.env'
+if (Test-Path -LiteralPath $fichierEnv) {
+    foreach ($ligne in Get-Content -LiteralPath $fichierEnv -Encoding UTF8) {
+        if ($ligne -match '^\s*(SQL_[A-Z_]+)\s*=\s*(.+?)\s*$') { $config[$Matches[1]] = $Matches[2].Trim('"', "'") }
+    }
 }
-foreach ($outil in @('sqlcmd')) {
-    if (-not (Test-Commande $outil)) { throw "Outil requis absent : $outil" }
+if (-not $Serveur) { $Serveur = $config['SQL_SERVEUR'] }
+if (-not $Serveur) { throw 'Indiquez -Serveur (p. ex. .\SQLEXPRESS) ou SQL_SERVEUR dans .env.' }
+if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
+    throw 'sqlcmd absent : https://learn.microsoft.com/sql/tools/sqlcmd/go-sqlcmd-utility'
 }
-if ($MethodeSchema -eq 'Flyway' -and -not (Test-Commande 'flyway')) { throw 'Outil requis absent : flyway' }
-$auth = if ($env:SQL_AUTHENTIFICATION) { $env:SQL_AUTHENTIFICATION.ToLowerInvariant() } elseif ($env:SQL_UTILISATEUR) { 'sql' } else { 'windows' }
-if ($auth -notin @('windows', 'sql')) { throw 'SQL_AUTHENTIFICATION doit valoir windows ou sql.' }
-$connexion = @('-S', $Serveur, '-C', '-b', '-l', '15')
-if ($auth -eq 'windows') { $connexion += '-E' }
-else {
-    if (-not $env:SQL_UTILISATEUR -or -not $env:SQL_MOT_DE_PASSE) { throw 'Identifiants SQL manquants.' }
-    $connexion += @('-U', $env:SQL_UTILISATEUR)
-    $env:SQLCMDPASSWORD = $env:SQL_MOT_DE_PASSE
+
+$connexion = @('-S', $Serveur, '-C', '-b')
+if ($config['SQL_UTILISATEUR'] -and $config['SQL_AUTHENTIFICATION'] -ne 'windows') {
+    $connexion += @('-U', $config['SQL_UTILISATEUR'])
+    $env:SQLCMDPASSWORD = $config['SQL_MOT_DE_PASSE']
 }
+else { $connexion += '-E' }
+
 try {
-    if ($MethodeSchema -eq 'Flyway') {
-        # Vérifie TCP avant toute création : la mémoire partagée ne suffit pas pour JDBC.
-        $serveurTcp = $Serveur -replace '^(?:\.|\(local\))(?=\\|,|$)', 'localhost'
-        $sonde = Invoke-Externe 'sqlcmd' (@('-S', "tcp:$serveurTcp") + @($connexion | Select-Object -Skip 2) +
-            @('-d', 'master', '-Q', 'SET NOCOUNT ON; SELECT 1;'))
-        if ($sonde.Code -ne 0) { throw "TCP SQL Server inaccessible : aucune base créée. Faire configurer TCP/port par l'administrateur; aucun service modifié." }
+    $existe = & sqlcmd @connexion -h -1 -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'$Base') IS NULL THEN 0 ELSE 1 END;"
+    if ($LASTEXITCODE -ne 0) { throw "Connexion à $Serveur impossible." }
+    if (($existe -join '').Trim() -eq '1') {
+        Write-Host "La base $Base existe déjà sur $Serveur : rien n'a été modifié."
+        return
     }
-    $proprietaire = "atelier-ghcp-donnees:$MethodeSchema"
-    $empreinte = Get-EmpreinteSchemaInitial
-    $creation = @"
-SET NOCOUNT ON;
-IF DB_ID(N'$Base') IS NULL
-BEGIN
-    CREATE DATABASE [$Base];
-    EXEC [$Base].sys.sp_addextendedproperty @name=N'atelier_demo', @value=N'$proprietaire';
-    SELECT N'NOUVELLE';
-END
-ELSE IF NOT EXISTS (
-    SELECT 1 FROM [$Base].sys.extended_properties
-    WHERE class = 0 AND name = N'atelier_demo' AND CONVERT(NVARCHAR(128), value) = N'$proprietaire'
-)
-    THROW 50300, N'Base existante non détenue par ce script : provisionnement refusé.', 1;
-ELSE
-    SELECT N'EXISTANTE';
-"@
-    $resultat = Invoke-Externe 'sqlcmd' ($connexion + @('-d', 'master', '-Q', $creation))
-    if ($resultat.Code -ne 0) { throw 'Création/marque refusée; aucune base existante adoptée ou supprimée.' }
-    if ($MethodeSchema -eq 'SqlcmdInitial') {
-        if (($resultat.Sortie -join "`n") -match 'NOUVELLE') {
-            Invoke-SchemaInitialSqlcmd -Connexion $connexion -Base $Base
-            $marque = Invoke-Externe 'sqlcmd' ($connexion + @('-d', $Base, '-Q',
-                "EXEC sys.sp_addextendedproperty @name=N'atelier_empreinte', @value=N'$empreinte';"))
-            if ($marque.Code -ne 0) { throw "Empreinte non enregistrée; $Base conservée pour diagnostic." }
-        }
-        else {
-            $verification = Invoke-Externe 'sqlcmd' ($connexion + @('-d', $Base, '-Q',
-                "IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 0 AND name = N'atelier_empreinte' AND CONVERT(NVARCHAR(128), value) = N'$empreinte') THROW 50302, N'Instantané différent ou partiel : choisir un nouveau nom de base; aucune mise à niveau native.', 1;"))
-            if ($verification.Code -ne 0) { throw 'Instantané différent ou partiel, relance refusée.' }
-            Write-Host '    Instantané identique : aucune réapplication.'
+
+    & sqlcmd @connexion -Q "CREATE DATABASE [$Base];"
+    if ($LASTEXITCODE -ne 0) { throw "Création de $Base impossible." }
+
+    # Même ordre que Flyway : V<n> par numéro, puis objets R__, puis données d'exemple.
+    $fichiers = @(Get-ChildItem (Join-Path $racine 'migrations') -Filter 'V*.sql' |
+            Sort-Object { [int]($_.Name -replace '^V(\d+)__.*$', '$1') }) +
+        @(Get-ChildItem (Join-Path $racine 'migrations') -Filter 'R__*.sql' | Sort-Object Name) +
+        @(Get-ChildItem (Join-Path $racine 'donnees-exemple') -Filter 'R__*.sql' | Sort-Object Name)
+    foreach ($fichier in $fichiers) {
+        Write-Host "  $($fichier.Name)"
+        & sqlcmd @connexion -d $Base -I -f 65001 -i $fichier.FullName
+        if ($LASTEXITCODE -ne 0) {
+            & sqlcmd @connexion -Q "ALTER DATABASE [$Base] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$Base];"
+            throw "$($fichier.Name) a échoué : base $Base supprimée (créée par ce lancement)."
         }
     }
-    else {
-        $integree = $auth -eq 'windows'
-        $utilisateur = if ($integree) { 'authentification-integree' } else { $env:SQL_UTILISATEUR }
-        $motDePasse = if ($integree) { 'authentification-integree' } else { $env:SQL_MOT_DE_PASSE }
-        $code = Invoke-FlywayMigrate -Url (ConvertTo-UrlJdbc $Serveur $Base $integree) `
-            -Utilisateur $utilisateur -MotDePasse $motDePasse -Environnement 'dev'
-        if ($code -ne 0) { throw "Flyway a échoué; $Base conservée pour diagnostic, aucune suppression." }
-    }
-    Write-Host "[OK] Base persistante $Base sur $Serveur : schémas, procédure et données d'exemple prêts."
-    Write-Host 'MSSQL/SSMS : sélectionner cette base; EXEC etl.usp_charger_ventes; pour un premier chargement.'
+    Write-Host "[OK] Base $Base prête sur $Serveur. Premier chargement : EXEC etl.usp_charger_ventes;"
 }
 finally {
-    foreach ($nom in @('FLYWAY_URL', 'SQLCMDPASSWORD', 'SQL_MOT_DE_PASSE')) {
-        Remove-Item -Path "env:$nom" -ErrorAction SilentlyContinue
-    }
+    Remove-Item env:SQLCMDPASSWORD -ErrorAction SilentlyContinue
 }
