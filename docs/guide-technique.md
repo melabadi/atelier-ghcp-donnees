@@ -1,6 +1,6 @@
 # Guide technique
 
-Référence pour l'animateur et les personnes qui préparent les postes et la CI. Le [README](../README.md) suffit pour installer le dépôt et suivre l'atelier.
+Référence pour les personnes qui préparent les postes et la CI. Le [README](../README.md) couvre l'installation; le [guide de l'atelier](atelier.md) donne l'horaire et les exercices.
 
 ## Validation et CI
 
@@ -49,7 +49,7 @@ Connexion : variables `SQL_SERVEUR`, `SQL_BASE` (défaut `brulerie_demo`), `SQL_
 
 Cas vérifiés : conversions et montants, résolution client/produit, paramètre `OUTPUT`, source vide, exclusion des lignes invalides ou inconnues, erreur de contrainte avec annulation complète, contrat de relance.
 
-**ATL-2 :** sur `main`, un deuxième appel insère encore les mêmes ventes. Pour reproduire le défaut sur la base de départ, lancez `python -m pytest --contrat-relance=idempotent`. Quand vous corrigez la procédure, remplacez `--contrat-relance=doublons` par `--contrat-relance=idempotent` dans `pytest.ini`, comme sur `etape-4`. L'installateur Windows et la CI vérifieront alors le nouveau contrat sans option supplémentaire.
+**ATL-2 :** sur `main`, un deuxième appel insère encore les mêmes ventes. Pour reproduire le défaut sur la base de départ, lancez `python -m pytest --contrat-relance=idempotent`. Quand vous corrigez la procédure, remplacez `--contrat-relance=doublons` par `--contrat-relance=idempotent` dans `pytest.ini`. L'installateur Windows et la CI vérifieront alors le nouveau contrat sans option supplémentaire.
 
 ### Latence et plan réel (facultatifs)
 
@@ -75,7 +75,7 @@ Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS`, bas
 
 ### GitHub Actions
 
-La validation s'exécute sur les PR et sur chaque poussée vers `main` ou `etape-*`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Aucun secret externe ni déploiement.
+La validation s'exécute sur les PR et sur chaque poussée vers `main`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Aucun secret externe ni déploiement.
 
 ### Installer les tests locaux sous Windows sans Docker
 
@@ -91,11 +91,11 @@ Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas l
 
 ### Azure Pipelines (Azure Repos)
 
-[`azure-pipelines.yml`](../azure-pipelines.yml) est l'équivalent de [`.github/workflows/validation.yml`](../.github/workflows/validation.yml) : sur `ubuntu-24.04`, Python 3.12, ODBC Driver 18, `pip install -r requirements-dev.txt`, puis `pwsh ./scripts/valider.ps1 -Mode Docker`. Lancez-le sur `main` et sur chaque `etape-*` avant l'atelier.
+[`azure-pipelines.yml`](../azure-pipelines.yml) est l'équivalent de [`.github/workflows/validation.yml`](../.github/workflows/validation.yml) : sur `ubuntu-24.04`, Python 3.12, ODBC Driver 18, `pip install -r requirements-dev.txt`, puis `pwsh ./scripts/valider.ps1 -Mode Docker`. La stratégie **Build validation** lance le pipeline pour chaque PR ciblant `main`.
 
 1. **Pipelines** > **New pipeline** > **Azure Repos Git** > choisissez le dépôt > **Existing Azure Pipelines YAML file** > `/azure-pipelines.yml`.
-2. Pour valider les PR : **Repos** > **Branches** > `main` > **Branch policies** > **Build validation** > ajoutez ce pipeline.
-3. Agent auto-hébergé sans Docker : remplacez la valeur de la variable `modeValidation` par `LintSeulement`.
+2. Pour valider les PR : **Repos** > **Branches** > `main` > **Branch policies** > **Build validation** > ajoutez ce pipeline et choisissez le déclenchement automatique. Dans Azure Repos, c'est cette [stratégie de branche (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops#build-validation) qui déclenche la validation de PR, pas la clé YAML `pr`.
+3. Ouvrez une PR de formation pour confirmer que le résultat apparaît dans Azure Repos. Si vous adaptez le YAML à un agent auto-hébergé sans Docker, utilisez le pool et les outils de ce poste et passez `modeValidation` à `LintSeulement`; ce mode n'exécute ni Flyway ni les tests SQL et Python.
 
 ### Gabarits de PR
 
@@ -126,17 +126,17 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 | `-Mode Local` : Flyway ne se connecte pas | Instance nommée sans TCP/IP ni SQL Server Browser | Faire configurer TCP/port par l'administrateur; sinon `provisionner-local.ps1` (sqlcmd) puis `python -m pytest`, ou Docker |
 | `Aucun « ODBC Driver NN for SQL Server »` dans pytest | pyodbc installé, mais pilote ODBC absent | Installer Microsoft ODBC Driver 18 for SQL Server |
 | Budget p95 dépassé | Volume, charge de l'instance ou budget inadapté | Consulter les échantillons et le plan conservés; ne pas conclure à une régression de production sur ce seul scénario |
-| `[IGNORE]` pour le skill `jira-ticket` | Attendu sur `main` : le script contient des `TODO-ATELIER` | Complétez-les (étape 2) ou passez sur `etape-2` |
+| `[IGNORE]` pour le skill `jira-ticket` | Attendu avant l'atelier : le script contient des `TODO-ATELIER` | Complétez-les pendant l'atelier |
 | Exécution de script refusée | Politique d'exécution du poste | Utilisez PowerShell 7 (`pwsh`) et faites approuver les scripts de formation selon la politique de votre organisation. |
 
 ## Réinitialiser pour une nouvelle cohorte
 
-1. Repartez d'une nouvelle copie du gabarit (**Use this template** avec **Include all branches**, ou [copie interne](../README.md#installer-le-dépôt)) plutôt que de nettoyer l'ancienne.
+1. Repartez d'une nouvelle copie du gabarit ou [copie interne](../README.md#installer-le-dépôt) plutôt que de nettoyer l'ancienne.
 2. Supprimez les branches et les PR des participants dans l'ancienne copie, ou archivez-la.
 3. Révoquez les jetons Jira et les PAT Azure DevOps créés pour la journée.
 4. Videz l'espace Jira de formation, puis réimportez [docs/tickets/import-jira.csv](tickets/import-jira.csv).
 5. Vérifiez que le hook est revenu en `.disabled` et qu'aucun `.env` n'est versionné (`git ls-files .env` ne rend rien).
-6. Relancez la CI sur `main` et sur chaque branche `etape-*`.
+6. Relancez la CI sur `main` et ouvrez une PR de vérification avant la prochaine cohorte.
 
 ## Sources
 

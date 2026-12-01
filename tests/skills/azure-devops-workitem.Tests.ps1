@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Tests du skill azure-devops-workitem en mode -Simulation (aucun appel réseau).
-    Code de sortie : 0 réussi, 1 échec.
+    Tests du script azure-devops-workitem en mode -Simulation (aucun appel réseau).
+    Code de sortie : 0 réussi, 1 échec, 2 instructions du skill en attente.
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
@@ -52,4 +52,9 @@ $tout = @($lire, $commenter, $sansTexte, $interdit, $inconnu) | ForEach-Object {
 Test-Attente 'Le jeton factice ne paraît jamais dans la sortie' (-not (($tout -join "`n").Contains($jetonFactice)))
 
 if ($echecs -gt 0) { Write-Output "$echecs attente(s) en échec."; exit 1 }
+$skill = Join-Path $racine '.github/skills/azure-devops-workitem/SKILL.md'
+if (Select-String -LiteralPath $skill -Pattern 'TODO-ATELIER' -Quiet) {
+    Write-Output 'Les tests du script passent; les instructions SKILL.md restent à compléter (atelier, ou branche etape-2).'
+    exit 2
+}
 exit 0

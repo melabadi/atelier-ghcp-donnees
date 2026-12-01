@@ -1,0 +1,11 @@
+{
+  "name": "atelier-ghcp-donnees",
+  "plugins": [
+    {
+      "name": "atelier-donnees",
+      "description": "Skill de formation pour parcourir les exercices SQL de l'atelier.",
+      "version": "1.0.0",
+      "source": "./.github/plugins/atelier-donnees"
+    }
+  ]
+}

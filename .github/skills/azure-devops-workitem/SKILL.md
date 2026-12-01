@@ -1,34 +1,16 @@
 ---
 name: azure-devops-workitem
-description: Lit un élément de travail Azure DevOps (titre, état, description, critères d'acceptation) ou y ajoute un commentaire, par l'API REST avec un PAT lu dans .env par le script. À utiliser quand une demande mentionne un élément de travail Azure DevOps (numéro, AB#123) ou demande d'y rendre compte d'un travail terminé.
+description: Point de départ de l'atelier pour intégrer les éléments de travail Azure DevOps.
 ---
 
 # Élément de travail Azure DevOps
 
-Le script `azure-devops-workitem.ps1` appelle l'API REST d'Azure DevOps. Il lit lui-même `ADO_ORG_URL`, `ADO_PROJET` et `ADO_PAT` dans `.env` : le jeton n'entre jamais dans la conversation. N'ouvrez pas `.env` et ne demandez jamais le jeton.
+TODO-ATELIER : complétez la description pour déclencher le skill quand une demande cite un élément de travail Azure DevOps (p. ex. `AB#42`) ou demande d'y consigner un résultat. Le script `azure-devops-workitem.ps1` et ses tests sont fournis.
 
-## Lire un élément de travail
+## Comportement à définir
 
-```powershell
-pwsh ./.github/skills/azure-devops-workitem/azure-devops-workitem.ps1 -Action Lire -Id 42
-```
+- TODO-ATELIER : donnez un exemple `-Action Lire` et précisez quels champs résumer pour planifier le travail.
+- TODO-ATELIER : donnez un exemple `-Action Commenter`. Faites valider le texte et obtenir une confirmation explicite avant tout envoi réel.
+- TODO-ATELIER : documentez le mode `-Simulation` et les erreurs 401, 403 et 404. Vérifiez les deux actions avec l'élément de démo 42, sans appel réseau.
 
-Le script rend le type, le titre, l'état, la description et les critères d'acceptation en texte brut. Servez-vous des critères d'acceptation pour planifier le travail (mode Plan) avant de modifier des fichiers.
-
-## Commenter un élément de travail
-
-```powershell
-pwsh ./.github/skills/azure-devops-workitem/azure-devops-workitem.ps1 -Action Commenter -Id 42 -Commentaire "Migration V4 et test ajoutés; PR ouverte, CI verte."
-```
-
-Le commentaire est envoyé en Markdown. Montrez le texte à la personne avant de l'envoyer : un commentaire publié est visible par toute l'équipe.
-
-## Mode simulation (plan B réseau)
-
-Ajoutez `-Simulation` pour utiliser les réponses enregistrées de `tests/fixtures/` au lieu de l'API (élément 42 disponible). Aucun appel réseau, aucun jeton requis.
-
-## Erreurs fréquentes
-
-- 401 : PAT absent, expiré ou mal copié dans `.env`.
-- 403 : le PAT n'a pas la portée Work Items (lecture et écriture) ou le projet n'est pas accessible.
-- 404 : numéro d'élément, organisation ou projet incorrect.
+Seul le script lit `ADO_ORG_URL`, `ADO_PROJET` et `ADO_PAT` dans `.env`. N'ouvrez jamais `.env` et ne demandez jamais le jeton. Ce skill travaille sur les éléments de travail; il ne crée ni ne fusionne une PR.
