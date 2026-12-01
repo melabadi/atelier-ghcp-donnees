@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "atelier-donnees",
+  "version": "1.0.0",
+  "description": "Skill de formation pour parcourir les exercices SQL de l'atelier."
+}

@@ -5,10 +5,9 @@ applyTo: "**/*.sql"
 # Conventions T-SQL
 
 <!--
-TODO-ATELIER (étape 1) : complétez ce fichier avec GitHub Copilot.
+TODO-ATELIER : complétez ce fichier avec GitHub Copilot.
 Il est chargé automatiquement dès qu'un fichier .sql est lu ou modifié.
 Les conventions générales du dépôt sont déjà dans .github/copilot-instructions.md : ne les répétez pas.
-Solution de référence : branche etape-1.
 -->
 
 ## Nommage

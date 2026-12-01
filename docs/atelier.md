@@ -1,20 +1,54 @@
-# Atelier : compléter l'écosystème GitHub Copilot
+# Atelier : GitHub Copilot pour l'ingénierie de données
 
-L'après-midi, les participants complètent les trois pièces marquées `TODO-ATELIER` dans le dépôt : **des instructions pour les fichiers SQL, un skill Jira et un agent de revue de code interne**.
+## Horaire
 
-Déjà en place : instructions du dépôt ([`.github/copilot-instructions.md`](../.github/copilot-instructions.md)), skill explicite `/nouvelle-migration`, skill `azure-devops-workitem`, hook de garde-fous (désactivé), gabarits de PR et CI ([guide technique](guide-technique.md#validation-et-ci)).
+| Heure | Bloc | Support |
+| --- | --- | --- |
+| 9 h 30 | Début de la démo : application GitHub Copilot, personnalisations et sessions | [Application et sessions](animation/script-demo.md#application-et-sessions) |
+| 10 h | Modèles, instructions, agents et skills | [Modèles, instructions, agents et skills](animation/script-demo.md#modèles-instructions-agents-et-skills) |
+| 11 h | MCP, plugins, automatisations et agent de revue de code | [MCP, plugins, automatisations et revue](animation/script-demo.md#mcp-plugins-automatisations-et-revue) |
+| 12 h | Lunch (dîner) | |
+| 13 h 30 | Début de l'atelier : installation de l'application GitHub Copilot et intégration du dépôt cible | [Installation et intégration](#installation-et-intégration-du-dépôt-azure-repos) |
+| 14 h | Création des instructions, d'un skill de lecture de récits Jira, d'un skill Azure DevOps, d'un agent T-SQL et d'un agent d'assurance qualité | [Exercices](#exercices) |
+| 15 h | Soumission d'une demande de tirage (PR) dans Azure DevOps | [Soumettre la PR](#soumettre-la-pr-dans-azure-repos) |
+| 15 h 30 | Questions | Retour sur les résultats et les obstacles par table |
+| 16 h | Fin de l'atelier | [Clôture et révocation des jetons](animation/guide-animateur.md#liste-de-vérification-du-jour-j) |
 
-| Étape | À compléter | Vérification | Rattrapage |
-| --- | --- | --- | --- |
-| 1 | Instructions SQL : [`.github/instructions/sql.instructions.md`](../.github/instructions/sql.instructions.md) | La même demande (« Écris une vue qui liste les clients sans vente. ») avant et après, dans une nouvelle session | `etape-1` |
-| 2 | Skill Jira : [`.github/skills/jira-ticket/`](../.github/skills/jira-ticket/) | `pwsh ./tests/skills/jira-ticket.Tests.ps1` passe de « en attente » à vert; « Lis le billet ATL-1 » | `etape-2` |
-| 3 | Agent de revue interne : [`.github/agents/relecteur-sql.agent.md`](../.github/agents/relecteur-sql.agent.md) | « Relis les fichiers modifiés de cette branche. » rend un tableau de constats, sans modifier de fichier | `etape-3` |
-| 4 | Boucle complète avec les trois pièces | Billet [ATL-1 à ATL-6](tickets/) → plan → migration + test → PR → CI verte → commentaire Jira | `etape-4` |
+## Installation et intégration du dépôt Azure Repos
 
-Bloqué plus de 10 minutes? `git switch etape-<n>` et continuez. Les branches sont cumulatives.
+1. Suivez le [README](../README.md#installer-le-dépôt) pour installer l'application GitHub Copilot, vous connecter à GitHub et valider le poste Windows. L'animateur importe la branche `main` dans le dépôt Azure Repos de formation.
+2. L'intégration Azure DevOps dans l'application est actuellement en **préversion publique**, se configure dans **Settings > Experimental**, et ne prend pas en charge les sessions Cloud pour les dépôts Azure DevOps. Si l'organisation l'autorise, connectez le compte Microsoft sous **Accounts** et choisissez **Add Azure DevOps repository**. Sinon, clonez le dépôt avec Git et choisissez **Open local folder**. Dans les deux cas, utilisez **This computer** et vérifiez que `git remote -v` pointe vers la **copie Azure Repos**, pas le gabarit public.
+3. Créez une session locale (**This computer**) à partir de `main`, avec une branche par table. Commencez en mode **Plan** pour discuter du travail, puis passez en **Interactive** pour modifier les fichiers. Le compte Microsoft de l'intégration native et le PAT du skill Azure DevOps sont deux accès distincts. Aucun PAT n'est nécessaire pour les exercices en simulation.
 
-Pour le skill Jira, copiez `.env.example` en `.env` et remplissez les variables `JIRA_*`; ne collez jamais de jeton dans le clavardage. Sans réseau : `-Simulation`.
+Faits documentés : la connexion est en préversion publique et les sessions Cloud ne sont pas disponibles pour Azure DevOps. Recommandation pour l'atelier : utiliser des sessions locales et préparer le clone Git comme solution de repli. Voir la [documentation de l'intégration Azure DevOps dans l'application](https://docs.github.com/en/copilot/how-tos/github-copilot-app/manage-azure-devops-work).
 
-Pour tester une migration sous Windows, utilisez une **nouvelle** base : `pwsh .\scripts\installer-local.ps1 -Base brulerie_essai_01`. Changez le suffixe après chaque modification SQL, car le provisionnement ne réapplique pas les migrations sur une base existante.
+## Exercices
 
-Grille de choix entre les briques : [Quand utiliser quoi](quand-utiliser-quoi.md).
+L'équipe travaille ensemble dans un seul parcours, sans étapes prédéfinies ni branches de rattrapage. Utilisez [ATL-2](tickets/ATL-2.md) comme récit fil conducteur : lire les critères, planifier le changement, tester la relance, corriger la procédure, puis vérifier le résultat avant la PR.
+
+| Personnalisation | Travail demandé | Résultat observable |
+| --- | --- | --- |
+| Instructions SQL | Compléter les [instructions par chemin SQL](../.github/instructions/sql.instructions.md) tout en respectant les [instructions générales](../.github/copilot-instructions.md). | Demander une vue SQL et vérifier les conventions `rpt`, `R__`, `CREATE OR ALTER` et un test proposé. |
+| Skill Jira | Compléter le [skill de lecture Jira](../.github/skills/jira-ticket/) à partir du script fourni. | `pwsh .\tests\skills\jira-ticket.Tests.ps1` passe; lire un récit Jira et en extraire les critères. Sans réseau, utiliser la simulation ATL-1 et le [récit ATL-2 local](tickets/ATL-2.md). |
+| Skill Azure DevOps | Compléter le `SKILL.md` du [skill Azure DevOps](../.github/skills/azure-devops-workitem/SKILL.md). Le script REST et ses tests sont fournis. | Lire l'élément de démo 42 et préparer un commentaire en `-Simulation`; vérifier le texte sans le publier. |
+| Agent spécialiste T-SQL | Compléter l'[agent spécialiste T-SQL](../.github/agents/specialiste-tsql.agent.md) pour implémenter une correction à partir des critères. | Corriger la procédure répétable et ajouter un test de non-régression sans modifier de migration versionnée existante. |
+| Agent d'assurance qualité | Compléter l'[agent d'assurance qualité](../.github/agents/assurance-qualite.agent.md) pour vérifier le travail sans corriger le code. | Rapporter les critères couverts ou manquants, les commandes réellement exécutées et le verdict; comparer avec le [relecteur de code](../.github/agents/relecteur-sql.agent.md). |
+| Intégration | Terminer ATL-2 et préparer la PR de l'équipe. | Le premier appel charge les ventes et le second renvoie zéro insertion; consigner les vérifications réellement faites. |
+
+Les scripts lisent eux-mêmes `.env`. Pour les appels réels, copiez [`.env.example`](../.env.example) en `.env` dans le dossier de la session et renseignez les variables `JIRA_*` ou `ADO_*` selon le service. Ne collez jamais de jeton dans le clavardage. L'élément Azure DevOps 42 et le billet Jira ATL-1 sont distincts et les identifiants réels peuvent différer des exemples.
+
+```powershell
+pwsh .\.github\skills\jira-ticket\jira-ticket.ps1 -Action Lire -Cle ATL-1 -Simulation
+pwsh .\.github\skills\azure-devops-workitem\azure-devops-workitem.ps1 -Action Lire -Id 42 -Simulation
+pwsh .\.github\skills\azure-devops-workitem\azure-devops-workitem.ps1 -Action Commenter -Id 42 -Commentaire 'Correction prête pour la revue.' -Simulation
+```
+
+Pour tester la correction sous Windows, utilisez une **nouvelle** base : `pwsh .\scripts\installer-local.ps1 -Base brulerie_essai_01`. Changez le suffixe après chaque modification SQL : le provisionnement ne réapplique pas les migrations sur une base existante. Pour ATL-2, [mettez aussi à jour le contrat de relance dans `pytest.ini`](guide-technique.md#tests-python-sur-sql-server-réel).
+
+## Soumettre la PR dans Azure Repos
+
+1. Relisez le diff et les résultats de l'agent d'assurance qualité. Committez les fichiers voulus sur la branche de l'équipe, puis poussez-la vers la copie Azure Repos, jamais directement vers `main`.
+2. Ouvrez la PR de la branche de l'équipe vers `main` dans l'application GitHub Copilot si l'intégration est activée. Sinon, ouvrez la PR dans **Azure DevOps > Repos > Pull requests > New pull request**. Utilisez le [gabarit Azure Repos](../.azuredevops/pull_request_template.md), mettez `ATL-2` dans le titre et la description, et indiquez les commandes lancées et leurs résultats. Ne cochez pas une vérification qui n'a pas été faite.
+3. Vérifiez que le build de PR apparaît grâce à la stratégie [Build validation](guide-technique.md#azure-pipelines-azure-repos). Si la stratégie n'est pas configurée, indiquez-le plutôt que de déclarer la CI verte. Laissez la PR ouverte pour la revue, sans fusion ni fusion automatique.
+
+Voir [Créer une PR dans Azure Repos (Microsoft Learn)](https://learn.microsoft.com/fr-ca/azure/devops/repos/git/pull-requests?view=azure-devops) et la grille [Quand utiliser quoi](quand-utiliser-quoi.md).

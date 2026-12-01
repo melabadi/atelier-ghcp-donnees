@@ -200,7 +200,7 @@ function Invoke-EtapePersonnalisations {
     $etape = '2. Personnalisations GitHub Copilot'
     Write-Titre $etape
     $erreurs = New-Object System.Collections.Generic.List[string]
-    $nbSkills = 0; $nbAgents = 0; $nbHooks = 0
+    $nbSkills = 0; $nbAgents = 0; $nbHooks = 0; $nbPlugins = 0
 
     $dossierSkills = Join-Path $racine '.github/skills'
     if (Test-Path $dossierSkills) {
@@ -247,12 +247,73 @@ function Invoke-EtapePersonnalisations {
         }
     }
 
+    $catalogueMarketplace = Join-Path $racine '.github/plugin/marketplace.json'
+    if (Test-Path -LiteralPath $catalogueMarketplace) {
+        try {
+            $catalogue = [IO.File]::ReadAllText($catalogueMarketplace, [Text.Encoding]::UTF8) | ConvertFrom-Json
+            if ($catalogue.name -cnotmatch '^[a-z0-9]+(-[a-z0-9]+)*$') {
+                $erreurs.Add('Marketplace : name stable en minuscules et traits d''union requis')
+            }
+            if (-not $catalogue.plugins -or @($catalogue.plugins).Count -eq 0) {
+                $erreurs.Add('Marketplace : au moins un plugin requis')
+            }
+            foreach ($plugin in @($catalogue.plugins)) {
+                $nbPlugins++
+                if ($plugin.name -cnotmatch '^[a-z0-9]+(-[a-z0-9]+)*$' -or
+                    [string]::IsNullOrWhiteSpace($plugin.version) -or
+                    [string]::IsNullOrWhiteSpace($plugin.source)) {
+                    $erreurs.Add('Marketplace : chaque plugin doit avoir name, version et source')
+                    continue
+                }
+                $manifeste = Join-Path $racine (Join-Path $plugin.source 'plugin.json')
+                if (-not (Test-Path -LiteralPath $manifeste)) {
+                    $erreurs.Add("Marketplace : manifeste plugin.json absent pour $($plugin.name)")
+                    continue
+                }
+                try {
+                    $definition = [IO.File]::ReadAllText($manifeste, [Text.Encoding]::UTF8) | ConvertFrom-Json
+                    if ($definition.'$schema' -ne 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json' -or
+                        $definition.name -cne $plugin.name -or
+                        $definition.version -cne $plugin.version) {
+                        $erreurs.Add("Marketplace : manifeste invalide ou incompatible pour $($plugin.name)")
+                        continue
+                    }
+                    $configurationMcp = Join-Path $plugin.source 'mcp.json'
+                    if (Test-Path -LiteralPath $configurationMcp) {
+                        $mcp = [IO.File]::ReadAllText((Join-Path $racine $configurationMcp), [Text.Encoding]::UTF8) | ConvertFrom-Json
+                        if ($mcp.'$schema' -ne 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json' -or
+                            -not $mcp.mcpServers -or @($mcp.mcpServers.PSObject.Properties).Count -eq 0) {
+                            $erreurs.Add("Marketplace : configuration MCP invalide pour $($plugin.name)")
+                        }
+                        foreach ($serveur in @($mcp.mcpServers.PSObject.Properties)) {
+                            $url = $serveur.Value.url
+                            if ($serveur.Value.type -eq 'streamable-http' -and
+                                ($url -notmatch '^https://' -or [string]::IsNullOrWhiteSpace($url))) {
+                                $erreurs.Add("Marketplace : l'URL HTTPS de $($serveur.Name) est requise")
+                            }
+                            elseif ($serveur.Value.type -notin @('streamable-http', 'stdio')) {
+                                $erreurs.Add("Marketplace : type MCP non reconnu pour $($serveur.Name)")
+                            }
+                        }
+                    }
+                    $skill = Join-Path $plugin.source 'skills'
+                    if (-not (Test-Path -LiteralPath $skill -PathType Container) -or
+                        @(Get-ChildItem -LiteralPath $skill -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') }).Count -eq 0) {
+                        $erreurs.Add("Marketplace : aucun skill valide pour $($plugin.name)")
+                    }
+                }
+                catch { $erreurs.Add("Marketplace : manifeste JSON invalide pour $($plugin.name)") }
+            }
+        }
+        catch { $erreurs.Add('Marketplace : catalogue JSON invalide') }
+    }
+
     $prompts = Get-ChildItem -LiteralPath $racine -Recurse -File -Filter '*.prompt.md' -Force -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }
     foreach ($fichier in $prompts) { $erreurs.Add("Fichier de prompt non pris en charge : $($fichier.Name) (utilisez un skill)") }
 
     $erreurs | ForEach-Object { Write-Host "    $_" }
-    $detail = "$nbSkills skill(s), $nbAgents agent(s), $nbHooks hook(s)"
+    $detail = "$nbSkills skill(s), $nbAgents agent(s), $nbHooks hook(s), $nbPlugins plugin(s)"
     if ($erreurs.Count -eq 0) { Add-Resultat $etape 'OK' $detail }
     else { Add-Resultat $etape 'ECHEC' "$($erreurs.Count) problème(s); $detail" }
 }
@@ -314,7 +375,7 @@ function Invoke-EtapeSkills {
         ($resultat.Sortie + $resultat.Erreur).Split("`n") | Where-Object { $_.Trim() } | ForEach-Object { Write-Host "    $($_.TrimEnd())" }
         switch ($resultat.Code) {
             0 { Add-Resultat "4. Skill $nom" 'OK' 'tests en simulation réussis' }
-            2 { Add-Resultat "4. Skill $nom" 'IGNORE' 'tests en attente (script à compléter)' }
+            2 { Add-Resultat "4. Skill $nom" 'IGNORE' 'tests en attente (personnalisation à compléter)' }
             default { Add-Resultat "4. Skill $nom" 'ECHEC' "code de sortie $($resultat.Code)" }
         }
     }
