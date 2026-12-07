@@ -1,27 +1,31 @@
 # Atelier : GitHub Copilot pour l'ingénierie de données
 
+## Prérequis
+
+Avant l'atelier, chaque participant installe l'[application GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app), s'y connecte avec son compte GitHub et vérifie qu'il a accès à GitHub Copilot. Voir le [README](../README.md#installer-le-dépôt) pour la liste complète des prérequis du poste.
+
 ## Horaire
 
-| Heure | Bloc | Support |
-| --- | --- | --- |
-| 9 h 30 | Présentation de GitHub Copilot et de l'application : sessions et personnalisations | [Application et sessions](animation/script-demo.md#application-et-sessions) |
-| 10 h 05 | Modèles, instructions, agents et skills | [Modèles, instructions, agents et skills](animation/script-demo.md#modèles-instructions-agents-et-skills) |
-| 10 h 45 | MCP, plugins, automatisations et agent de revue de code | [MCP, plugins, automatisations et revue](animation/script-demo.md#mcp-plugins-automatisations-et-revue) |
-| 11 h 25 | Questions | |
-| 11 h 45 | Début de l'atelier interactif : installation de l'application et intégration du dépôt cible | [Installation et intégration](#installation-et-intégration-du-dépôt-azure-repos) |
-| 12 h | Pause dîner (1 h) | |
-| 13 h | Création ou complétion d'un fichier d'instructions SQL | [Exercices](#exercices) |
-| 13 h 10 | Création des skills Jira et Azure DevOps | [Exercices](#exercices) |
-| 13 h 35 | Création des agents T-SQL et d'assurance qualité | [Exercices](#exercices) |
-| 14 h | Connexion à un serveur MCP | [Exercices](#exercices) |
-| 14 h 20 | Réalisation de la fonctionnalité ATL-2 | [Exercices](#exercices) |
-| 14 h 45 | Création d'une PR dans Azure Repos | [Soumettre la PR](#soumettre-la-pr-dans-azure-repos) |
-| 15 h | Atelier d'optimisation de GitHub Copilot (1 h) | |
-| 16 h | Fin de l'atelier | [Clôture et révocation des jetons](animation/guide-animateur.md#liste-de-vérification-du-jour-j) |
+| Heure | Bloc |
+| --- | --- |
+| 9 h 30 | Présentation de GitHub Copilot et de l'application : sessions et personnalisations |
+| 10 h 05 | Modèles, instructions, agents et skills |
+| 10 h 45 | MCP, plugins, automatisations et agent de revue de code |
+| 11 h 25 | Questions |
+| 11 h 45 | Début de l'atelier interactif : intégration du dépôt cible dans l'application |
+| 12 h | Pause dîner (1 h) |
+| 13 h | Création ou complétion d'un fichier d'instructions SQL |
+| 13 h 10 | Création des skills Jira et Azure DevOps |
+| 13 h 35 | Création des agents T-SQL et d'assurance qualité |
+| 14 h | Connexion à un serveur MCP |
+| 14 h 20 | Réalisation de la fonctionnalité ATL-2 |
+| 14 h 45 | Création d'une PR dans Azure Repos |
+| 15 h | Atelier d'optimisation de GitHub Copilot (1 h) |
+| 16 h | Fin de l'atelier |
 
 ## Installation et intégration du dépôt Azure Repos
 
-1. Suivez le [README](../README.md#installer-le-dépôt) pour installer l'application GitHub Copilot, vous connecter à GitHub et valider le poste Windows. L'animateur importe la branche `main` dans le dépôt Azure Repos de formation.
+1. Vérifiez que les [prérequis](#prérequis) sont remplis et suivez le [README](../README.md#installer-le-dépôt) pour valider le poste Windows. L'animateur importe la branche `main` dans le dépôt Azure Repos de formation.
 2. L'intégration Azure DevOps dans l'application est actuellement en **préversion publique**, se configure dans **Settings > Experimental**, et ne prend pas en charge les sessions Cloud pour les dépôts Azure DevOps. Si l'organisation l'autorise, connectez le compte Microsoft sous **Accounts** et choisissez **Add Azure DevOps repository**. Sinon, clonez le dépôt avec Git et choisissez **Open local folder**. Dans les deux cas, utilisez **This computer** et vérifiez que `git remote -v` pointe vers la **copie Azure Repos**, pas le gabarit public.
 3. Créez une session locale (**This computer**) à partir de `main`, avec une branche par table. Commencez en mode **Plan** pour discuter du travail, puis passez en **Interactive** pour modifier les fichiers. Le compte Microsoft de l'intégration native et le PAT du skill Azure DevOps sont deux accès distincts. Aucun PAT n'est nécessaire pour les exercices en simulation.
 
