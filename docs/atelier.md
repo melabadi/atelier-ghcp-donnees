@@ -4,14 +4,19 @@
 
 | Heure | Bloc | Support |
 | --- | --- | --- |
-| 9 h 30 | Début de la démo : application GitHub Copilot, personnalisations et sessions | [Application et sessions](animation/script-demo.md#application-et-sessions) |
-| 10 h | Modèles, instructions, agents et skills | [Modèles, instructions, agents et skills](animation/script-demo.md#modèles-instructions-agents-et-skills) |
-| 11 h | MCP, plugins, automatisations et agent de revue de code | [MCP, plugins, automatisations et revue](animation/script-demo.md#mcp-plugins-automatisations-et-revue) |
-| 12 h | Lunch (dîner) | |
-| 13 h 30 | Début de l'atelier : installation de l'application GitHub Copilot et intégration du dépôt cible | [Installation et intégration](#installation-et-intégration-du-dépôt-azure-repos) |
-| 14 h | Création des instructions, d'un skill de lecture de récits Jira, d'un skill Azure DevOps, d'un agent T-SQL et d'un agent d'assurance qualité | [Exercices](#exercices) |
-| 15 h | Soumission d'une demande de tirage (PR) dans Azure DevOps | [Soumettre la PR](#soumettre-la-pr-dans-azure-repos) |
-| 15 h 30 | Questions | Retour sur les résultats et les obstacles par table |
+| 9 h 30 | Présentation de GitHub Copilot et de l'application : sessions et personnalisations | [Application et sessions](animation/script-demo.md#application-et-sessions) |
+| 10 h 05 | Modèles, instructions, agents et skills | [Modèles, instructions, agents et skills](animation/script-demo.md#modèles-instructions-agents-et-skills) |
+| 10 h 45 | MCP, plugins, automatisations et agent de revue de code | [MCP, plugins, automatisations et revue](animation/script-demo.md#mcp-plugins-automatisations-et-revue) |
+| 11 h 25 | Questions | |
+| 11 h 45 | Début de l'atelier interactif : installation de l'application et intégration du dépôt cible | [Installation et intégration](#installation-et-intégration-du-dépôt-azure-repos) |
+| 12 h | Pause dîner (1 h) | |
+| 13 h | Création ou complétion d'un fichier d'instructions SQL | [Exercices](#exercices) |
+| 13 h 10 | Création des skills Jira et Azure DevOps | [Exercices](#exercices) |
+| 13 h 35 | Création des agents T-SQL et d'assurance qualité | [Exercices](#exercices) |
+| 14 h | Connexion à un serveur MCP | [Exercices](#exercices) |
+| 14 h 20 | Réalisation de la fonctionnalité ATL-2 | [Exercices](#exercices) |
+| 14 h 45 | Création d'une PR dans Azure Repos | [Soumettre la PR](#soumettre-la-pr-dans-azure-repos) |
+| 15 h | Atelier d'optimisation de GitHub Copilot (1 h) | |
 | 16 h | Fin de l'atelier | [Clôture et révocation des jetons](animation/guide-animateur.md#liste-de-vérification-du-jour-j) |
 
 ## Installation et intégration du dépôt Azure Repos
@@ -33,6 +38,7 @@ L'équipe travaille ensemble dans un seul parcours, sans étapes prédéfinies n
 | Skill Azure DevOps | Compléter le `SKILL.md` du [skill Azure DevOps](../.github/skills/azure-devops-workitem/SKILL.md). Le script REST et ses tests sont fournis. | Lire l'élément de démo 42 et préparer un commentaire en `-Simulation`; vérifier le texte sans le publier. |
 | Agent spécialiste T-SQL | Compléter l'[agent spécialiste T-SQL](../.github/agents/specialiste-tsql.agent.md) pour implémenter une correction à partir des critères. | Corriger la procédure répétable et ajouter un test de non-régression sans modifier de migration versionnée existante. |
 | Agent d'assurance qualité | Compléter l'[agent d'assurance qualité](../.github/agents/assurance-qualite.agent.md) pour vérifier le travail sans corriger le code. | Rapporter les critères couverts ou manquants, les commandes réellement exécutées et le verdict; comparer avec le [relecteur de code](../.github/agents/relecteur-sql.agent.md). |
+| Connexion MCP | Configurer et approuver le serveur [Microsoft Learn MCP](https://learn.microsoft.com/en-us/training/support/mcp) selon les permissions disponibles. | Effectuer une recherche documentaire et vérifier le lien source; si la connexion n'est pas autorisée, examiner la configuration d'exemple dans [mcp.json](../.github/plugins/atelier-donnees/mcp.json). |
 | Intégration | Terminer ATL-2 et préparer la PR de l'équipe. | Le premier appel charge les ventes et le second renvoie zéro insertion; consigner les vérifications réellement faites. |
 
 Les scripts lisent eux-mêmes `.env`. Pour les appels réels, copiez [`.env.example`](../.env.example) en `.env` dans le dossier de la session et renseignez les variables `JIRA_*` ou `ADO_*` selon le service. Ne collez jamais de jeton dans le clavardage. L'élément Azure DevOps 42 et le billet Jira ATL-1 sont distincts et les identifiants réels peuvent différer des exemples.
