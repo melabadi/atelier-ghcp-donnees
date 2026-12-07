@@ -2,7 +2,7 @@
 
 ## Prérequis
 
-Avant l'atelier, chaque participant installe l'[application GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app), s'y connecte avec son compte GitHub et vérifie qu'il a accès à GitHub Copilot. Voir le [README](../README.md#installer-le-dépôt) pour la liste complète des prérequis du poste.
+Avant l'atelier, chaque participant suit les trois étapes du [README](../README.md#installer-le-dépôt) : installer l'application GitHub Copilot, installer les dépendances SQL et Python, puis lancer le script de provisionnement.
 
 ## Horaire
 
@@ -25,7 +25,7 @@ Avant l'atelier, chaque participant installe l'[application GitHub Copilot](http
 
 ## Installation et intégration du dépôt Azure Repos
 
-1. Vérifiez que les [prérequis](#prérequis) sont remplis et suivez le [README](../README.md#installer-le-dépôt) pour valider le poste Windows. L'animateur importe la branche `main` dans le dépôt Azure Repos de formation.
+1. Vérifiez que les [prérequis](#prérequis) sont remplis. L'animateur importe la branche `main` dans le dépôt Azure Repos de formation.
 2. L'intégration Azure DevOps dans l'application est actuellement en **préversion publique**, se configure dans **Settings > Experimental**, et ne prend pas en charge les sessions Cloud pour les dépôts Azure DevOps. Si l'organisation l'autorise, connectez le compte Microsoft sous **Accounts** et choisissez **Add Azure DevOps repository**. Sinon, clonez le dépôt avec Git et choisissez **Open local folder**. Dans les deux cas, utilisez **This computer** et vérifiez que `git remote -v` pointe vers la **copie Azure Repos**, pas le gabarit public.
 3. Créez une session locale (**This computer**) à partir de `main`, avec une branche par table. Commencez en mode **Plan** pour discuter du travail, puis passez en **Interactive** pour modifier les fichiers. Le compte Microsoft de l'intégration native et le PAT du skill Azure DevOps sont deux accès distincts. Aucun PAT n'est nécessaire pour les exercices en simulation.
 
@@ -53,7 +53,7 @@ pwsh .\.github\skills\azure-devops-workitem\azure-devops-workitem.ps1 -Action Li
 pwsh .\.github\skills\azure-devops-workitem\azure-devops-workitem.ps1 -Action Commenter -Id 42 -Commentaire 'Correction prête pour la revue.' -Simulation
 ```
 
-Pour tester la correction sous Windows, utilisez une **nouvelle** base : `pwsh .\scripts\installer-local.ps1 -Base brulerie_essai_01`. Changez le suffixe après chaque modification SQL : le provisionnement ne réapplique pas les migrations sur une base existante. Pour ATL-2, [mettez aussi à jour le contrat de relance dans `pytest.ini`](guide-technique.md#tests-python-sur-sql-server-réel).
+Pour tester la correction sous Windows, utilisez une **nouvelle** base : `pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -AuthentificationWindows -Base brulerie_essai_01`. Changez le suffixe après chaque modification SQL : le provisionnement ne réapplique pas les migrations sur une base existante. Pour ATL-2, [mettez aussi à jour le contrat de relance dans `pytest.ini`](guide-technique.md#tests-python-sur-sql-server-réel).
 
 ## Soumettre la PR dans Azure Repos
 

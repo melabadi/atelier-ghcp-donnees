@@ -47,7 +47,7 @@ Pour les tables en avance :
 - [ ] Salle : prises, projecteur, Wi-Fi ou réseau filaire, tables mixtes formées.
 - [ ] Poste de démo : [préparation du script de démo](script-demo.md#avant-de-commencer) faite.
 - [ ] Coachs présentés, répartis par table.
-- [ ] **13 h 30** : chaque table ouvre la copie Azure Repos et confirme que les tests SQL et Python de `installer-local.ps1` passent.
+- [ ] **11 h 45** : chaque table ouvre la copie Azure Repos et confirme que la base `brulerie_demo` a été créée par `provisionner-local.ps1`.
 - [ ] **14 h** : répartissez les exercices par table et rappelez de ne jamais coller un jeton dans le clavardage.
 - [ ] **15 h** : chaque table soumet sa PR Azure Repos, confirme le résultat de **Build validation** et laisse la PR ouverte pour la revue, sans fusionner.
 - [ ] **15 h 30** : retour par table (ce qui a marché, ce qui a bloqué, ce qu'on adopte dès lundi).

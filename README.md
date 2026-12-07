@@ -29,16 +29,24 @@ Ni Docker, ni WSL, ni Flyway, ni TCP/IP ne sont requis sur le poste.
    git push <URL-du-dépôt-interne-vide> main
    ```
 
-2. **Chaque participant** clone la copie interne, installe l'application GitHub Copilot et se connecte avec son compte GitHub.
-3. **Installation et vérification** :
+2. **Chaque participant** clone la copie interne, puis prépare son poste en trois étapes :
 
-   ```powershell
-   pwsh .\scripts\installer-local.ps1
-   # autre instance ou autre base (toujours brulerie_*) :
-   pwsh .\scripts\installer-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_demo
-   ```
+   1. Installez l'[application GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) et connectez-vous avec votre compte GitHub.
+   2. Installez les dépendances SQL et Python :
 
-   Le script installe les dépendances Python, crée la base `brulerie_demo` si elle est absente, puis lance les tests SQL et Python. `[OK] Environnement prêt` confirme que le poste est prêt. Il ne modifie jamais une base qu'il n'a pas créée.
+      ```powershell
+      winget install Microsoft.SQLServer.2022.Express Microsoft.Sqlcmd Microsoft.msodbcsql.18 Python.Python.3.12
+      # ouvrez un nouveau terminal pour que python et sqlcmd soient dans le PATH
+      python -m pip install -r requirements-dev.txt
+      ```
+
+   3. Lancez le script de provisionnement, qui crée la base `brulerie_demo` avec son schéma et ses données d'exemple :
+
+      ```powershell
+      pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -AuthentificationWindows
+      ```
+
+      Si la base existe déjà, rien n'est modifié. Utilisez `-Base brulerie_<suffixe>` pour créer une autre base.
 
 Ouvrez le clone dans l'application GitHub Copilot et démarrez une session sur **This computer**. Pour connecter la copie Azure Repos, suivez le [parcours de l'atelier](docs/atelier.md#installation-et-intégration-du-dépôt-azure-repos). Un nouveau worktree ne contient pas `.env` : créez-le dans le dossier de la session seulement si vous faites des appels réels. Utilisez une base `brulerie_*` distincte par session.
 
