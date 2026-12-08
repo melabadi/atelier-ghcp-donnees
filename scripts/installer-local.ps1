@@ -59,7 +59,7 @@ function Install-PrerequisChocolatey {
     }
     $identite = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
     if (-not $identite.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw "Terminal administrateur requis pour installer : $($paquets -join ' '). Relancez pwsh en tant qu'administrateur."
+        throw "Terminal administrateur requis pour installer : $($paquets -join ' '). Relancez pwsh en tant qu'administrateur, ou demandez aux TI : choco install $($paquets -join ' ') -y"
     }
 
     Write-Host "Installation Chocolatey : $($paquets -join ' ')..."

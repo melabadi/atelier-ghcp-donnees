@@ -87,6 +87,8 @@ pwsh .\scripts\installer-local.ps1 -InstallerPrerequis
 pwsh .\scripts\installer-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_demo
 ```
 
+Sans droits administrateur, `-InstallerPrerequis` s'arrête et liste les paquets manquants : les TI les installent une fois (voir le [README](../README.md#installer-le-dépôt)), puis le script s'exécute sans élévation. Le moteur SQL Server (Express ou LocalDB) exige l'admin pour l'installation; LocalDB s'exécute ensuite sous l'identité de l'utilisateur ([Microsoft Learn](https://learn.microsoft.com/sql/database-engine/configure-windows/sql-server-express-localdb?view=sql-server-ver17#permissions)).
+
 Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas la marque de cet installateur (y compris une ancienne base de démonstration), il refuse de lancer les tests : choisissez un nouveau nom avec `-Base`. Les tests annulent leurs écritures. Le script n'active pas TCP et ne redémarre pas de service. Pour valider les migrations via Flyway, utilisez la CI ou `valider.ps1 -Mode Local` avec Flyway CLI et une instance accessible par TCP.
 
 ### Azure Pipelines (Azure Repos)

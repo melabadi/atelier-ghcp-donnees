@@ -42,6 +42,14 @@ Ni Docker, ni WSL, ni Flyway, ni TCP/IP ne sont requis sur le poste.
 
       Si Git ou PowerShell 7 manquent : `choco install git powershell-core -y`. Si la base existe déjà, rien n'est modifié. Utilisez `-Base brulerie_<suffixe>` pour créer une autre base. Sans Chocolatey, installez les prérequis du tableau vous-même, puis omettez `-InstallerPrerequis`.
 
+      **Poste sans droits administrateur :** `choco install` et l'installation de SQL Server exigent l'admin. Demandez aux TI d'exécuter une fois, en administrateur (ou l'équivalent par Intune) :
+
+      ```powershell
+      choco install sql-server-express sqlcmd sqlserver-odbcdriver python312 git powershell-core -y
+      ```
+
+      Ensuite, le participant lance `pwsh .\scripts\installer-local.ps1` **sans** `-InstallerPrerequis` : aucune élévation n'est demandée.
+
 Ouvrez le clone dans l'application GitHub Copilot et démarrez une session sur **This computer**. Pour connecter la copie Azure Repos, suivez le [parcours de l'atelier](docs/atelier.md#installation-et-intégration-du-dépôt-azure-repos). Un nouveau worktree ne contient pas `.env` : créez-le dans le dossier de la session seulement si vous faites des appels réels. Utilisez une base `brulerie_*` distincte par session.
 
 L'intégration Azure DevOps de l'application est en préversion publique et les sessions Cloud ne sont pas offertes pour ces dépôts; le clone local est le repli prévu.
