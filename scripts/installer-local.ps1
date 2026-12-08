@@ -2,8 +2,12 @@
 .SYNOPSIS
     Prépare les dépendances Python, provisionne la base locale et exécute ses tests.
 .DESCRIPTION
-    Utilise une instance SQL Server locale déjà installée, sqlcmd et Windows Authentication.
+    Utilise une instance SQL Server locale, sqlcmd et Windows Authentication.
+    Avec -InstallerPrerequis, installe d'abord avec Chocolatey les prérequis absents
+    (SQL Server Express, sqlcmd, ODBC Driver 18, Python 3.12); exige alors un terminal administrateur.
     N'active pas TCP, ne redémarre aucun service et ne remplace jamais une base existante.
+.EXAMPLE
+    pwsh .\scripts\installer-local.ps1 -InstallerPrerequis
 .EXAMPLE
     pwsh .\scripts\installer-local.ps1
 .EXAMPLE
@@ -13,17 +17,70 @@
 param(
     [string]$Serveur = '.\SQLEXPRESS',
     [ValidatePattern('^brulerie_[A-Za-z0-9_]+$')]
-    [string]$Base = 'brulerie_demo'
+    [string]$Base = 'brulerie_demo',
+    [switch]$InstallerPrerequis
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
 
-$python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $python) { throw 'Python 3 absent : installez-le depuis https://www.python.org/downloads/windows/.' }
+function Test-Python {
+    # L'alias du Microsoft Store (WindowsApps\python.exe) existe sans Python réel : on l'exécute pour le vérifier.
+    if (-not (Get-Command python -CommandType Application -ErrorAction SilentlyContinue)) { return $false }
+    $preferencePrecedente = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & python -c 'import sys' 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
+    catch { return $false }
+    finally { $ErrorActionPreference = $preferencePrecedente }
+}
+
+function Test-PiloteOdbc {
+    $cle = 'HKLM:\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers'
+    if (-not (Test-Path $cle)) { return $false }
+    return [bool]((Get-Item $cle).Property | Where-Object { $_ -match '^ODBC Driver (17|18) for SQL Server$' })
+}
+
+function Install-PrerequisChocolatey {
+    $paquets = [Collections.Generic.List[string]]::new()
+    if ($Serveur -match '^(\.|localhost|\(local\))\\SQLEXPRESS$' -and -not (Get-Service 'MSSQL$SQLEXPRESS' -ErrorAction SilentlyContinue)) {
+        $paquets.Add('sql-server-express')
+    }
+    if (-not (Get-Command sqlcmd -CommandType Application -ErrorAction SilentlyContinue)) { $paquets.Add('sqlcmd') }
+    if (-not (Test-PiloteOdbc)) { $paquets.Add('sqlserver-odbcdriver') }
+    if (-not (Test-Python)) { $paquets.Add('python312') }
+
+    if ($paquets.Count -eq 0) {
+        Write-Host 'Prérequis déjà présents : aucune installation Chocolatey.'
+        return
+    }
+    if (-not (Get-Command choco -CommandType Application -ErrorAction SilentlyContinue)) {
+        throw "Chocolatey absent : installez-le (https://chocolatey.org/install), puis relancez. Paquets requis : $($paquets -join ' ')."
+    }
+    $identite = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    if (-not $identite.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw "Terminal administrateur requis pour installer : $($paquets -join ' '). Relancez pwsh en tant qu'administrateur."
+    }
+
+    Write-Host "Installation Chocolatey : $($paquets -join ' ')..."
+    & choco install @paquets -y --no-progress
+    # 3010 et 1641 : installation réussie, redémarrage demandé.
+    if ($LASTEXITCODE -notin 0, 1641, 3010) { throw "Installation Chocolatey échouée (code $LASTEXITCODE)." }
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Un redémarrage de Windows est demandé; la suite peut tout de même fonctionner.' }
+
+    # Rend python et sqlcmd visibles sans ouvrir un nouveau terminal.
+    $env:Path = @(
+        [Environment]::GetEnvironmentVariable('Path', 'Machine'),
+        [Environment]::GetEnvironmentVariable('Path', 'User')
+    ) -join ';'
+}
+
+if ($InstallerPrerequis) { Install-PrerequisChocolatey }
+
+$python = if (Test-Python) { Get-Command python -CommandType Application | Select-Object -First 1 }
+if (-not $python) { throw 'Python 3 absent : relancez avec -InstallerPrerequis (Chocolatey) ou installez python312.' }
 if (-not (Get-Command sqlcmd -CommandType Application -ErrorAction SilentlyContinue)) {
-    throw 'sqlcmd absent : installez-le avec winget install Microsoft.Sqlcmd.'
+    throw 'sqlcmd absent : relancez avec -InstallerPrerequis (Chocolatey) ou choco install sqlcmd.'
 }
 
 Write-Host 'Installation des dépendances Python épinglées...'

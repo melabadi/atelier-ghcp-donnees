@@ -2,7 +2,7 @@
 
 ## Prérequis
 
-Avant l'atelier, chaque participant suit les trois étapes du [README](../README.md#installer-le-dépôt) : installer l'application GitHub Copilot, installer les dépendances SQL et Python, puis lancer le script de provisionnement.
+Avant l'atelier, chaque participant suit les deux étapes du [README](../README.md#installer-le-dépôt) : installer l'application GitHub Copilot, puis lancer `installer-local.ps1 -InstallerPrerequis`, qui installe les prérequis SQL et Python avec Chocolatey et provisionne la base.
 
 ## Horaire
 

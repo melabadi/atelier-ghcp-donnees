@@ -29,24 +29,18 @@ Ni Docker, ni WSL, ni Flyway, ni TCP/IP ne sont requis sur le poste.
    git push <URL-du-dépôt-interne-vide> main
    ```
 
-2. **Chaque participant** clone la copie interne, puis prépare son poste en trois étapes :
+2. **Chaque participant** clone la copie interne, puis prépare son poste en deux étapes :
 
    1. Installez l'[application GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) et connectez-vous avec votre compte GitHub.
-   2. Installez les dépendances SQL et Python :
+   2. Dans un terminal PowerShell 7 ouvert **en tant qu'administrateur**, à la racine du clone, lancez :
 
       ```powershell
-      winget install Microsoft.SQLServer.2022.Express Microsoft.Sqlcmd Microsoft.msodbcsql.18 Python.Python.3.12
-      # ouvrez un nouveau terminal pour que python et sqlcmd soient dans le PATH
-      python -m pip install -r requirements-dev.txt
+      pwsh .\scripts\installer-local.ps1 -InstallerPrerequis
       ```
 
-   3. Lancez le script de provisionnement, qui crée la base `brulerie_demo` avec son schéma et ses données d'exemple :
+      Le script installe avec [Chocolatey](https://chocolatey.org/install) seulement les prérequis absents (`sql-server-express`, `sqlcmd`, `sqlserver-odbcdriver`, `python312`), puis les dépendances Python. Il crée ensuite la base `brulerie_demo` avec son schéma et ses données d'exemple, et lance les tests SQL et Python. `[OK] Environnement prêt` confirme que le poste est prêt.
 
-      ```powershell
-      pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -AuthentificationWindows
-      ```
-
-      Si la base existe déjà, rien n'est modifié. Utilisez `-Base brulerie_<suffixe>` pour créer une autre base.
+      Si Git ou PowerShell 7 manquent : `choco install git powershell-core -y`. Si la base existe déjà, rien n'est modifié. Utilisez `-Base brulerie_<suffixe>` pour créer une autre base. Sans Chocolatey, installez les prérequis du tableau vous-même, puis omettez `-InstallerPrerequis`.
 
 Ouvrez le clone dans l'application GitHub Copilot et démarrez une session sur **This computer**. Pour connecter la copie Azure Repos, suivez le [parcours de l'atelier](docs/atelier.md#installation-et-intégration-du-dépôt-azure-repos). Un nouveau worktree ne contient pas `.env` : créez-le dans le dossier de la session seulement si vous faites des appels réels. Utilisez une base `brulerie_*` distincte par session.
 

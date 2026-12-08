@@ -79,11 +79,11 @@ La validation s'exécute sur les PR et sur chaque poussée vers `main`, avec la 
 
 ### Installer les tests locaux sous Windows sans Docker
 
-Installez d'abord les [prérequis du poste participant](../README.md#prérequis). Par exemple, si `sqlcmd` manque : `winget install Microsoft.Sqlcmd`. Le script installe les dépendances Python, crée `brulerie_demo` si elle n'existe pas, puis exécute les tests SQL et Python sur cette base avec l'authentification Windows :
+Installez d'abord les [prérequis du poste participant](../README.md#prérequis). Avec `-InstallerPrerequis` (terminal administrateur), le script installe d'abord avec Chocolatey les prérequis absents : `sql-server-express` (si l'instance visée est `.\SQLEXPRESS`), `sqlcmd`, `sqlserver-odbcdriver` et `python312`. Il installe ensuite les dépendances Python, crée `brulerie_demo` si elle n'existe pas, puis exécute les tests SQL et Python sur cette base avec l'authentification Windows :
 
 ```powershell
-pwsh .\scripts\installer-local.ps1
-# ou préciser l'instance et le nom de base :
+pwsh .\scripts\installer-local.ps1 -InstallerPrerequis
+# prérequis déjà installés, ou préciser l'instance et le nom de base :
 pwsh .\scripts\installer-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_demo
 ```
 
