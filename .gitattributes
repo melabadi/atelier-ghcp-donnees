@@ -8,3 +8,7 @@
 *.yml text
 *.toml text
 *.csv text
+
+# Spec Kit vérifie les empreintes des fichiers gérés, y compris les fins de ligne.
+/.specify/** text=auto eol=lf
+/.github/skills/speckit-*/SKILL.md text eol=lf

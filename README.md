@@ -54,6 +54,12 @@ Ouvrez le clone dans l'application GitHub Copilot et démarrez une session sur *
 
 L'intégration Azure DevOps de l'application est en préversion publique et les sessions Cloud ne sont pas offertes pour ces dépôts; le clone local est le repli prévu.
 
+## Utiliser Spec Kit (facultatif)
+
+[Spec Kit v0.16.4](https://github.com/github/spec-kit/releases/tag/v0.16.4) est déjà configuré pour GitHub Copilot et PowerShell. Dans une nouvelle session sur votre branche de travail, lancez `/speckit-constitution` une seule fois pour établir les règles du projet à partir des [instructions du dépôt](.github/copilot-instructions.md).
+
+Pour un changement précis, décrivez le résultat attendu avec `/speckit-specify`, puis utilisez `/speckit-plan` et `/speckit-tasks`. Relisez les documents générés dans `specs/` avant de lancer `/speckit-implement`. Aucun hook Spec Kit n'est activé et aucune branche n'est créée automatiquement.
+
 ## Ensuite
 
 - [Atelier](docs/atelier.md) : horaire et exercice d'équipe.
