@@ -68,7 +68,7 @@ foreach ($chemin in @($cheminMigration, $cheminTest)) {
 $modeleMigration = @"
 -- Migration : $nomMigration
 -- Objet     : TODO décrire l'objet créé ou modifié et son but.
--- Billet    : TODO clé du billet (p. ex. ATL-3)
+-- Billet    : TODO référence de l'élément de travail (p. ex. AB#42)
 
 -- TODO : écrire le DDL (schéma explicite, contraintes nommées, voir .github/instructions/sql.instructions.md).
 "@

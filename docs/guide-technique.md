@@ -51,17 +51,6 @@ Cas vérifiés : conversions et montants, résolution client/produit, paramètre
 
 **ATL-2 :** sur `main`, un deuxième appel insère encore les mêmes ventes. Pour reproduire le défaut sur la base de départ, lancez `python -m pytest --contrat-relance=idempotent`. Quand vous corrigez la procédure, remplacez `--contrat-relance=doublons` par `--contrat-relance=idempotent` dans `pytest.ini`. L'installateur Windows et la CI vérifieront alors le nouveau contrat sans option supplémentaire.
 
-### Latence et plan réel (facultatifs)
-
-```powershell
-python -m pytest -m performance -s                    # mesure seulement
-python -m pytest -m performance -s --p95-max-ms=500   # avec un budget établi par l'équipe
-```
-
-Le test génère 10 000 ventes, charge 2 fois à vide pour réchauffer, puis chronomètre 20 chargements côté client (médiane et p95). Il capture ensuite le plan réel avec `SET STATISTICS XML ON` et écrit `resultats-python/mesures.json` ainsi que `chargement-N.sqlplan`, ouvrables dans SSMS. Le résumé compare lignes estimées et réelles par opérateur. Sans `--p95-max-ms`, aucun verdict de latence n'est rendu. Aucun `Index Seek` n'est imposé : un scan peut être raisonnable selon les données.
-
-**Fait documenté** : `SET STATISTICS XML ON` exécute réellement la requête et retourne le plan avec ses compteurs; il exige la permission `SHOWPLAN` ([Microsoft Learn](https://learn.microsoft.com/sql/t-sql/statements/set-statistics-xml-transact-sql?view=sql-server-ver17)). **Recommandation** : ces mesures (petites données, cache chaud, connexion réutilisée, transaction annulée) ne prouvent pas la performance de production; ajustez volume et budget sur un environnement représentatif.
-
 ### Provisionner une base locale pour MSSQL/SSMS
 
 ```powershell
@@ -72,10 +61,6 @@ pwsh .\scripts\provisionner-local.ps1 -Serveur '.\SQLEXPRESS' -Base brulerie_ess
 Le script crée la base, puis exécute avec `sqlcmd` les migrations `V<n>` dans l'ordre numérique, les objets `R__` et les données d'exemple. **Une base existante n'est jamais modifiée** : le script l'indique et s'arrête. Si un fichier échoue, seule la base créée par ce lancement est supprimée. Pour repartir de zéro, supprimez vous-même la base dans SSMS. `-Serveur` peut venir de `SQL_SERVEUR` dans `.env`; les identifiants SQL sont lus par le script, jamais affichés.
 
 Dans l'extension MSSQL de VS Code ou SSMS, connectez-vous à `.\SQLEXPRESS`, base `brulerie_demo`. Pour charger `dw.vente`, exécutez **une seule fois** `EXEC etl.usp_charger_ventes;` : sur `main`, une relance double les ventes (ATL-2).
-
-### GitHub Actions
-
-La validation s'exécute sur les PR et sur chaque poussée vers `main`, avec la seule permission `contents: read`. Docker publie un port aléatoire sur `127.0.0.1`; pytest utilise ce port même lorsque Flyway s'exécute dans son image Docker. Aucun secret externe ni déploiement.
 
 ### Installer les tests locaux sous Windows sans Docker
 
@@ -93,7 +78,7 @@ Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas l
 
 ### Azure Pipelines (Azure Repos)
 
-[`azure-pipelines.yml`](../azure-pipelines.yml) est l'équivalent de [`.github/workflows/validation.yml`](../.github/workflows/validation.yml) : sur `ubuntu-24.04`, Python 3.12, ODBC Driver 18, `pip install -r requirements-dev.txt`, puis `pwsh ./scripts/valider.ps1 -Mode Docker`. La stratégie **Build validation** lance le pipeline pour chaque PR ciblant `main`.
+[`azure-pipelines.yml`](../azure-pipelines.yml) valide les poussées vers `main` : sur `ubuntu-24.04`, il installe Python 3.12, ODBC Driver 18 et les dépendances, puis lance `pwsh ./scripts/valider.ps1 -Mode Docker`. Aucun déploiement. Pour les PR, configurez la stratégie de branche ci-dessous.
 
 1. **Pipelines** > **New pipeline** > **Azure Repos Git** > choisissez le dépôt > **Existing Azure Pipelines YAML file** > `/azure-pipelines.yml`.
 2. Pour valider les PR : **Repos** > **Branches** > `main` > **Branch policies** > **Build validation** > ajoutez ce pipeline et choisissez le déclenchement automatique. Dans Azure Repos, c'est cette [stratégie de branche (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops#build-validation) qui déclenche la validation de PR, pas la clé YAML `pr`.
@@ -101,7 +86,7 @@ Le provisionnement ne remplace jamais une base existante. Si elle ne porte pas l
 
 ### Gabarits de PR
 
-`.github/pull_request_template.md` (GitHub) et `.azuredevops/pull_request_template.md` (Azure Repos) ont le même contenu : clé du billet, résumé, cases migration, test et `valider.ps1` vert.
+Le [gabarit de PR Azure Repos](../.azuredevops/pull_request_template.md) demande la référence de l'exercice, un résumé et les vérifications réellement effectuées.
 
 ## Hook de garde-fous
 
@@ -121,24 +106,22 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 | `Docker absent` ou démon arrêté | Docker non installé, non démarré ou interdit | Utilisez l'installateur local Windows (section ci-dessus), `-Mode Local` ou `-Mode LintSeulement` |
 | Téléchargement d'image très long ou refusé | Proxy ou registre bloqué | Pré-téléchargez la veille (`docker pull mcr.microsoft.com/mssql/server:2022-latest`, `docker pull redgate/flyway:13`); configurez le proxy de Docker Desktop |
 | `pip install` ou appels d'API en délai dépassé | Proxy d'entreprise | Définissez `HTTPS_PROXY` dans la session; utilisez `-Simulation` pour les skills |
-| Erreur 401 du skill `jira-ticket` | Jeton expiré ou mal copié, courriel absent (Cloud), mauvais `JIRA_DEPLOIEMENT` | Recréez le jeton et vérifiez `.env`. Cloud : courriel + jeton d'API; Data Center : PAT |
+| Erreur 401 ou 403 du skill `azure-devops-workitem` | PAT invalide, portée insuffisante ou accès au projet refusé | Vérifiez le PAT et sa portée Work Items; utilisez `-Simulation` pour travailler hors ligne |
 | Le hook ne se déclenche pas | Fichier encore en `.disabled`, harness Local sélectionné, ancienne session, hooks bloqués par une politique | Renommez en `garde-fous.json`, choisissez le Copilot harness dans **Session Target**, ouvrez une nouvelle session; sinon faites la démo dans GitHub Copilot CLI |
 | Skills, agent ou hook absents dans VS Code | Harness Local encore sélectionné | Choisissez le Copilot harness dans le sélecteur **Session Target** de la vue Chat |
 | Tous les outils sont refusés | Hook actif sans PowerShell 7 (`pwsh` introuvable) | Renommez le hook en `.disabled`; installez PowerShell 7 avant de le réactiver |
 | `-Mode Local` : Flyway ne se connecte pas | Instance nommée sans TCP/IP ni SQL Server Browser | Faire configurer TCP/port par l'administrateur; sinon `provisionner-local.ps1` (sqlcmd) puis `python -m pytest`, ou Docker |
 | `Aucun « ODBC Driver NN for SQL Server »` dans pytest | pyodbc installé, mais pilote ODBC absent | Installer Microsoft ODBC Driver 18 for SQL Server |
-| Budget p95 dépassé | Volume, charge de l'instance ou budget inadapté | Consulter les échantillons et le plan conservés; ne pas conclure à une régression de production sur ce seul scénario |
-| `[IGNORE]` pour le skill `jira-ticket` | Attendu avant l'atelier : le script contient des `TODO-ATELIER` | Complétez-les pendant l'atelier |
+| `[IGNORE]` pour les instructions du skill Azure Boards | Attendu avant l'atelier : `SKILL.md` contient des `TODO-ATELIER` | Complétez les instructions pendant l'atelier; les tests de simulation du script sont exécutés même si elles sont incomplètes |
 | Exécution de script refusée | Politique d'exécution du poste | Utilisez PowerShell 7 (`pwsh`) et faites approuver les scripts de formation selon la politique de votre organisation. |
 
 ## Réinitialiser pour une nouvelle cohorte
 
 1. Repartez d'une nouvelle copie du gabarit ou [copie interne](../README.md#installer-le-dépôt) plutôt que de nettoyer l'ancienne.
 2. Supprimez les branches et les PR des participants dans l'ancienne copie, ou archivez-la.
-3. Révoquez les jetons Jira et les PAT Azure DevOps créés pour la journée.
-4. Videz l'espace Jira de formation, puis réimportez [docs/tickets/import-jira.csv](tickets/import-jira.csv).
-5. Vérifiez que le hook est revenu en `.disabled` et qu'aucun `.env` n'est versionné (`git ls-files .env` ne rend rien).
-6. Relancez la CI sur `main` et ouvrez une PR de vérification avant la prochaine cohorte.
+3. Révoquez les PAT Azure DevOps créés pour la journée. Si vous utilisez Azure Boards, créez un nouvel élément de formation à partir d'[ATL-2](tickets/ATL-2.md).
+4. Vérifiez que le hook est revenu en `.disabled` et qu'aucun `.env` n'est versionné (`git ls-files .env` ne rend rien).
+5. Relancez la CI sur `main` et ouvrez une PR de vérification avant la prochaine cohorte.
 
 ## Sources
 
@@ -148,8 +131,5 @@ Les hooks sont en préversion dans VS Code; GitHub Copilot CLI sert de surface d
 - [Hooks : référence](https://docs.github.com/en/copilot/reference/hooks-reference), [hooks dans GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/use-hooks) et [hooks dans VS Code](https://code.visualstudio.com/docs/agent-customization/hooks)
 - [Installer GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)
 - [Commentaires d'éléments de travail Azure DevOps](https://learn.microsoft.com/rest/api/azure/devops/wit/comments/add-work-item-comment?view=azure-devops-rest-7.1)
-- [API REST Jira Cloud v3](https://developer.atlassian.com/cloud/jira/platform/rest/v3/)
 - [Environnements Flyway](https://documentation.red-gate.com/flyway/reference/configuration/environments-namespace)
 - [Installer Microsoft ODBC Driver sur Linux](https://learn.microsoft.com/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver17)
-- [Plans réels avec STATISTICS XML et permissions](https://learn.microsoft.com/sql/t-sql/statements/set-statistics-xml-transact-sql?view=sql-server-ver17)
-- [Enregistrer et ouvrir un plan XML dans SSMS](https://learn.microsoft.com/sql/relational-databases/performance/save-an-execution-plan-in-xml-format?view=sql-server-ver17)

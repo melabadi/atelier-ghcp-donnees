@@ -23,7 +23,7 @@ Références : [premiers pas dans l'application](https://docs.github.com/en/copi
 | Modèles | Posez la même question sur la procédure à deux modèles autorisés, ou à **Auto** et un modèle choisi, dans deux nouvelles sessions sur la même branche. | Comparez le temps de réponse et les références aux fichiers, sans conclure qu'un modèle est toujours meilleur. Si un seul choix est offert, faites la comparaison des réponses préparées. |
 | Instructions | Comparez `.github/copilot-instructions.md` et `sql.instructions.md`. Demandez une vue des clients sans vente, puis examinez le squelette `TODO-ATELIER`. | Distinguez les règles générales de celles visant `**/*.sql`; montrez comment les compléter et vérifier `rpt`, `CREATE OR ALTER` et un test. |
 | Agents | Ouvrez le sélecteur d'agents et comparez [`specialiste-tsql`](../../.github/agents/specialiste-tsql.agent.md) et [`assurance-qualite`](../../.github/agents/assurance-qualite.agent.md) : rôle, outils et livrable. | Le spécialiste prépare le changement; l'assurance qualité vérifie les critères et les résultats sans corriger le code. |
-| Skills | Montrez `/nouvelle-migration`, puis lisez le récit de formation ATL-1 au moyen de `jira-ticket` avec `-Simulation`. | Le premier applique une procédure explicite de numérotation; le second interprète un récit Jira avec le script et une réponse enregistrée. |
+| Skills | Montrez `/nouvelle-migration`, puis lisez ATL-2 au moyen du script `azure-devops-workitem.ps1` avec `-Simulation`. | Le premier applique une procédure explicite de numérotation; le second interprète un élément Azure Boards fictif à partir d'une réponse enregistrée. |
 
 Pour le skill de migration, montrez la prochaine version calculée sans créer de fichier :
 
@@ -31,7 +31,7 @@ Pour le skill de migration, montrez la prochaine version calculée sans créer d
 pwsh .\.github\skills\nouvelle-migration\nouvelle-migration.ps1 -Description ajouter_est_actif_produit
 ```
 
-Le [parcours de l'après-midi](../atelier.md#exercices) donne les commandes de simulation pour Jira et pour Azure DevOps.
+Le [parcours de l'après-midi](../atelier.md#exercices) donne les commandes de lecture et de commentaire en simulation.
 
 ## MCP, plugins, automatisations et revue
 
@@ -42,12 +42,12 @@ Le [parcours de l'après-midi](../atelier.md#exercices) donne les commandes de s
 | Automatisations | Dans **Automations**, créez une automation **locale et manuelle** de formation avec la consigne ci-dessous. Lancez-la une seule fois; montrez où se réglerait l'horaire, sans l'activer. | Le résultat est une synthèse dans une nouvelle session, sans publication. Si la fonction est indisponible, exécutez la même consigne dans une session normale et signalez la différence. |
 | Agent de revue de code | Choisissez `relecteur-sql`. Demandez une revue de `migrations/R__etl_usp_charger_ventes.sql` au regard d'ATL-2, sans modification ni commande. | Examinez le format de réponse défini dans l'agent; un constat de l'agent ne constitue pas une approbation de PR. |
 
-**Consigne pour l'automatisation :** « Lis uniquement `docs/atelier.md`. Résume la préparation de 13 h 30 et les exercices de 14 h en une courte liste. N'exécute aucune commande, ne modifie aucun fichier et ne publie rien. »
+**Consigne pour l'automatisation :** « Lis uniquement `docs/atelier.md`. Résume les exercices de 13 h à 14 h 45 en une courte liste. N'exécute aucune commande, ne modifie aucun fichier et ne publie rien. »
 
 Références : [personnaliser l'application](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app), [créer un marketplace de plugins](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/create-and-share-plugin-marketplaces) et [automatisations dans l'application](https://docs.github.com/en/copilot/how-tos/github-copilot-app/using-automations).
 
 ## Transition vers l'atelier
 
 - Revenez sur `main` et ouvrez le [tableau des personnalisations](../atelier.md#exercices). Montrez le parcours intégré et les squelettes à compléter.
-- Rappelez la différence entre le skill `azure-devops-workitem` (lecture et commentaire d'un élément de travail) et l'intégration Azure Repos (dépôt et PR). Pour le second, montrez le [parcours de PR de 15 h](../atelier.md#soumettre-la-pr-dans-azure-repos), sans fusionner.
+- Rappelez la différence entre le skill `azure-devops-workitem` (lecture et commentaire dans Azure Boards) et l'intégration Azure Repos (dépôt et PR). Montrez le [parcours de PR de 14 h 45](../atelier.md#soumettre-la-pr-dans-azure-repos), sans fusionner.
 - Supprimez l'automatisation de démo si vous l'avez créée. Pour une démo bonus du hook, utilisez la [procédure du guide technique](../guide-technique.md#hook-de-garde-fous) et désactivez-le ensuite.

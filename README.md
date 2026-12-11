@@ -1,6 +1,6 @@
 # atelier-ghcp-donnees
 
-Gabarit d'atelier « GitHub Copilot (GHCP) pour l'ingénierie de données » sur un petit projet SQL Server + Flyway fictif.
+Gabarit d'atelier « GitHub Copilot (GHCP) pour l'ingénierie de données ». Le parcours utilise un projet fictif SQL Server + Flyway : comprendre [ATL-2](docs/tickets/ATL-2.md), corriger un chargement de ventes et soumettre une PR dans Azure Repos, validée par Azure Pipelines.
 
 > Contenu communautaire non officiel, publié ni par Microsoft ni par GitHub. Toutes les données sont fictives.
 
@@ -14,22 +14,22 @@ Gabarit d'atelier « GitHub Copilot (GHCP) pour l'ingénierie de données » sur
 | Python 3.12 avec `pip` (accès à PyPI ou à un miroir interne) | Requis |
 | Microsoft ODBC Driver 18 for SQL Server (le 17 convient) | Requis |
 | Compte autorisé à contribuer au dépôt Azure Repos de formation | Requis pour la PR |
-| Espace Jira de formation + jeton d'API | Facultatif en mode simulation |
+| Accès à Azure Boards | Facultatif : le récit et le skill peuvent être utilisés hors ligne |
 | VS Code avec les extensions recommandées, SSMS, GitHub Copilot CLI ou Azure CLI | Facultatif |
 
 Ni Docker, ni WSL, ni Flyway, ni TCP/IP ne sont requis sur le poste.
 
 ## Installer le dépôt
 
-1. **Copie interne** (une seule personne, dans un dépôt vide Azure Repos ou GitHub d'entreprise) :
+1. **Copie de formation** (si l'animateur n'a pas déjà fourni un dépôt Azure Repos) :
 
    ```powershell
    git clone --bare https://github.com/melabadi/atelier-ghcp-donnees.git
    cd atelier-ghcp-donnees.git
-   git push <URL-du-dépôt-interne-vide> main
+   git push <URL-du-dépôt-Azure-Repos-vide> main
    ```
 
-2. **Chaque participant** clone la copie interne, puis prépare son poste en deux étapes :
+2. **Chaque participant** clone la copie Azure Repos, puis prépare son poste en deux étapes :
 
    1. Installez l'[application GitHub Copilot](https://docs.github.com/en/copilot/get-started/quickstart-copilot-app) et connectez-vous avec votre compte GitHub.
    2. Dans un terminal PowerShell 7 ouvert **en tant qu'administrateur**, à la racine du clone, lancez :
@@ -54,14 +54,8 @@ Ouvrez le clone dans l'application GitHub Copilot et démarrez une session sur *
 
 L'intégration Azure DevOps de l'application est en préversion publique et les sessions Cloud ne sont pas offertes pour ces dépôts; le clone local est le repli prévu.
 
-## Utiliser Spec Kit (facultatif)
-
-[Spec Kit v0.16.4](https://github.com/github/spec-kit/releases/tag/v0.16.4) est déjà configuré pour GitHub Copilot et PowerShell. Dans une nouvelle session sur votre branche de travail, lancez `/speckit-constitution` une seule fois pour établir les règles du projet à partir des [instructions du dépôt](.github/copilot-instructions.md).
-
-Pour un changement précis, décrivez le résultat attendu avec `/speckit-specify`, puis utilisez `/speckit-plan` et `/speckit-tasks`. Relisez les documents générés dans `specs/` avant de lancer `/speckit-implement`. Aucun hook Spec Kit n'est activé et aucune branche n'est créée automatiquement.
-
 ## Ensuite
 
 - [Atelier](docs/atelier.md) : horaire et exercice d'équipe.
-- [Guide technique](docs/guide-technique.md) : CI GitHub Actions et Azure Pipelines, validation, tests, hook, dépannage.
+- [Guide technique](docs/guide-technique.md) : Azure Pipelines, validation locale, tests, hook et dépannage.
 - [Guide d'animation](docs/animation/guide-animateur.md) et [script de démo](docs/animation/script-demo.md).

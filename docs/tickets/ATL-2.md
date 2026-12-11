@@ -21,7 +21,7 @@ Un chargement relancé après un incident a doublé les ventes du mois dans les 
 1. Procédure corrigée dans `migrations/R__etl_usp_charger_ventes.sql`.
 2. Test de non-régression ajouté dans `tests/sql/`.
 3. `pwsh ./scripts/valider.ps1` vert.
-4. `ATL-2` dans le titre et la description de la PR; commentaire de clôture dans le billet.
+4. `ATL-2` dans le titre et la description de la PR Azure Repos. Si un élément Azure Boards a été créé pour la formation, liez-le à la PR. Préparez un commentaire qui résume le résultat et demandez sa confirmation avant de le publier.
 
 ## Indice GHCP
 

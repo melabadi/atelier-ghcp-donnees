@@ -1,7 +1,7 @@
 ## Billet
 
-<!-- Clé du billet ou de l'élément de travail, aussi dans le titre de la PR (p. ex. ATL-2 ou AB#42). -->
-Clé :
+<!-- Exercice (p. ex. ATL-2), aussi dans le titre de la PR. Si un élément Azure Boards existe, liez-le à la PR. -->
+Référence :
 
 ## Résumé
 

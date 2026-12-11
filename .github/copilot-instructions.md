@@ -7,7 +7,7 @@ Ce dépôt est un petit projet SQL Server + Flyway pour une brûlerie de café f
 - `migrations/` : migrations Flyway. `V<n>__<description>.sql` pour le DDL (jamais modifiées une fois fusionnées); `R__<description>.sql` pour les procédures et les vues (`CREATE OR ALTER`).
 - `donnees-exemple/` : données d'exemple idempotentes, chargées seulement dans les environnements Flyway `dev` et `ci`.
 - `tests/sql/test_<sujet>.sql` : tests déterministes; chaque attente non respectée lève `THROW`; les tests qui écrivent s'exécutent dans une transaction annulée.
-- `scripts/valider.ps1` : validation unique (lint, personnalisations, hook, skills, Flyway, tests SQL), en local comme en CI.
+- `scripts/valider.ps1` : validation unique (lint, personnalisations, hook, skills, Flyway, tests SQL et Python), en local comme dans Azure Pipelines.
 - `.github/skills/`, `.github/agents/`, `.github/instructions/`, `.github/hooks/` : personnalisations GitHub Copilot.
 
 ## Commandes
@@ -29,7 +29,7 @@ Ce dépôt est un petit projet SQL Server + Flyway pour une brûlerie de café f
 1. Migration (ou objet répétable) ajoutée dans `migrations/`.
 2. Test SQL ajouté ou mis à jour dans `tests/sql/`.
 3. `pwsh ./scripts/valider.ps1` vert.
-4. Clé du billet (p. ex. `ATL-2`) dans le titre et la description de la demande de tirage (PR).
+4. Référence du récit (p. ex. `ATL-2`) dans le titre et la description de la demande de tirage (PR) Azure Repos. Liez l'élément Azure Boards s'il a été créé pour la formation.
 
 ## Langue
 

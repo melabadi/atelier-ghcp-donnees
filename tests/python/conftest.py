@@ -27,7 +27,6 @@ def pytest_addoption(parser):
         "--contrat-relance", choices=["doublons", "idempotent"], default="doublons",
         help="doublons : comportement actuel de main (ATL-2); idempotent : après correction d'ATL-2",
     )
-    parser.addoption("--p95-max-ms", type=float, help="Budget p95 facultatif du test de performance")
 
 
 def parametre(nom, defaut=None):

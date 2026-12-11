@@ -2,10 +2,10 @@
   "id": 42,
   "rev": 3,
   "fields": {
-    "System.WorkItemType": "User Story",
-    "System.Title": "Retirer un produit du catalogue sans perdre son historique de ventes",
+    "System.WorkItemType": "Bug",
+    "System.Title": "ATL-2 : rendre etl.usp_charger_ventes idempotente",
     "System.State": "Active",
-    "System.Description": "<div><p>Les produits discontinués doivent rester dans <b>dw.produit</b> pour que les ventes passées restent valides, mais ne plus apparaître dans les rapports du catalogue courant.</p></div>",
-    "Microsoft.VSTS.Common.AcceptanceCriteria": "<ul><li>Une colonne <code>est_actif</code> (BIT, NOT NULL, défaut 1) existe sur dw.produit.</li><li>Les produits existants restent actifs après la migration.</li><li>Un test SQL vérifie la valeur par défaut et qu&#39;un produit inactif garde ses ventes.</li><li>pwsh ./scripts/valider.ps1 est vert.</li></ul>"
+    "System.Description": "<div><p>Une relance d&#39;etl.usp_charger_ventes double les ventes du mois dans <b>dw.vente</b>.</p></div>",
+    "Microsoft.VSTS.Common.AcceptanceCriteria": "<ul><li>Deux appels laissent le même contenu de <code>dw.vente</code> qu&#39;un seul.</li><li>Le deuxième appel renvoie <code>@nb_lignes_inserees = 0</code>.</li><li>Une vente déjà chargée est reconnue par son <code>numero_vente</code>.</li><li>Un test de non-régression vérifie les deux appels.</li><li>Le test <code>test_charger_ventes.sql</code> reste vert.</li></ul>"
   }
 }

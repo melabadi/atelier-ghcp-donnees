@@ -1,4 +1,4 @@
-# Validation du dépôt dans Azure Pipelines : mêmes contrôles que GitHub Actions.
+# Validation du dépôt dans Azure Pipelines.
 # Avec Azure Repos, la validation des PR se configure par une stratégie de branche
 # (Branch policies > Build validation) qui pointe vers ce pipeline.
 # Aucun artefact publié, aucun déploiement.

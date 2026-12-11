@@ -6,7 +6,7 @@
     Variables lues dans l'environnement ou dans .env (à la racine du dépôt) :
       ADO_ORG_URL  p. ex. https://dev.azure.com/mon-organisation
       ADO_PROJET   nom du projet
-      ADO_PAT      jeton d'accès personnel (portée Work Items, lecture et écriture)
+      ADO_PAT      jeton d'accès personnel (portée Work Items; écriture requise pour commenter)
     Le jeton n'est jamais affiché, même en cas d'erreur.
 
     -Simulation utilise les réponses enregistrées de tests/fixtures/ (aucun appel réseau).
@@ -75,7 +75,7 @@ function Get-MessageErreurHttp {
     param([int]$Statut)
     switch ($Statut) {
         401 { return 'Erreur 401 : authentification refusée. Vérifiez ADO_PAT dans .env (absent, expiré ou mal copié).' }
-        403 { return 'Erreur 403 : accès refusé. Le PAT doit avoir la portée Work Items (lecture et écriture) sur ce projet.' }
+        403 { return "Erreur 403 : accès refusé. Vérifiez l'accès au projet et la portée Work Items du PAT (lecture; écriture pour commenter)." }
         404 { return "Erreur 404 : élément $Id introuvable. Vérifiez le numéro, ADO_ORG_URL et ADO_PROJET." }
         default { return "Erreur HTTP $Statut renvoyée par Azure DevOps." }
     }
@@ -160,11 +160,12 @@ try {
             Write-Output '[Simulation] Aucun appel réseau. Requête qui serait envoyée :'
             Write-Output "POST {ADO_ORG_URL}/{ADO_PROJET}/_apis/wit/workItems/$Id/comments?format=markdown&api-version=7.1-preview.4"
             Write-Output "Corps : $corps"
+            Write-Output ("Réponse simulée : commentaire {0}. Aucun commentaire publié." -f $reponse.id)
         }
         else {
             $reponse = Invoke-ApiAzureDevOps -Methode 'POST' -Url "$urlBase/workItems/$Id/comments?format=markdown&api-version=7.1-preview.4" -Corps $corps
+            Write-Output ("Commentaire {0} ajouté à l'élément de travail {1}." -f $reponse.id, $Id)
         }
-        Write-Output ("Commentaire {0} ajouté à l'élément de travail {1}." -f $reponse.id, $Id)
     }
 }
 catch {
